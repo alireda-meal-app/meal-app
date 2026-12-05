@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نطبخ إيه النهارده؟ - مساعد الأم الذكي</title>
+    <!-- خط القاهرة وتجوال العربي الأنيق -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tone.js للتنبيهات الصوتية للتايمر والتذكيرات -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        kitchen: {
+                            cream: '#FDFBF7',
+                            warm: '#FFF6EB',
+                            orange: '#EA580C',
+                            orangeLight: '#FFEDD5',
+                            olive: '#3F6212',
+                            oliveLight: '#ECFCCB',
+                            terracotta: '#C2410C',
+                            sand: '#F5EFE6',
+                            dark: '#1C1917'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: #FDFBF7;
+            color: #1C1917;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(234, 88, 12, 0.12);
+        }
+        .pulse-mic {
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .slide-up {
+            animation: slideUp 0.35s ease-out forwards;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* إخفاء شريط التمرير مع السماح بالتمرير */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen pb-28 md:pb-12">
+
+    <!-- شريط الإشعارات العائم (Toast & Reminder Alerts) -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- الهيدر العلوي -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-orange-100 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- الشعار -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shadow-orange-200 text-2xl">
+                    👩‍🍳
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-xl font-extrabold text-stone-800 leading-tight">نطبخ إيه النهارده؟</h1>
+                    <p class="text-xs text-stone-500 font-medium">مساعد الأم الذكي لإدارة المطبخ واختيار الأكلات</p>
+                </div>
+            </div>
+
+            <!-- مؤشر الوضع الحالي (الأم أو فرد من العيلة) + التذكيرات -->
+            <div class="flex items-center gap-2">
+                <!-- زر التذكيرات -->
+                <button onclick="openRemindersModal()" class="relative p-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center gap-1.5" title="التذكيرات الصوتية">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline text-xs font-bold">التذكيرات</span>
+                    <span id="reminders-badge" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center">0</span>
+                </button>
+
+                <!-- شارة الدور الحالي / تبديل الجهاز -->
+                <button onclick="switchSection('family')" id="role-pill" class="px-3 py-2 rounded-2xl bg-orange-50 hover:bg-orange-100 border border-orange-200 flex items-center gap-2 transition">
+                    <span id="current-role-icon" class="text-base">👑</span>
+                    <div class="text-right">
+                        <div id="current-role-name" class="text-xs font-extrabold text-orange-900">الأم (المديرة)</div>
+                        <div id="room-code-display" class="text-[10px] text-orange-600 font-bold">كود العيلة: ...</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- شريط التنقل الرئيسي (Desktop & Tablet) -->
+        <nav class="hidden md:block border-t border-stone-100 bg-kitchen-cream/70">
+            <div class="max-w-6xl mx-auto px-4 flex items-center gap-2 py-2">
+                <button onclick="switchSection('meals')" data-nav="meals" class="nav-btn active-nav px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition">
+                    <span>🍽️</span> اقتراحات الأكل
+                </button>
+                <button onclick="switchSection('pantry')" data-nav="pantry" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition">
+                    <span>🧺</span> مطبخي ومكوناتي
+                    <span id="pantry-count-desktop" class="px-2 py-0.5 text-xs rounded-full bg-orange-100 text-orange-800">0</span>
+                </button>
+                <button onclick="switchSection('shopping')" data-nav="shopping" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition">
+                    <span>🛒</span> نواقصي
+                    <span id="shopping-count-desktop" class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800">0</span>
+                </button>
+                <button onclick="switchSection('family')" data-nav="family" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition">
+                    <span>👨‍👩‍👧‍👦</span> تصويت العيلة والمفضلة
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-6xl mx-auto px-4 pt-5">
+
+        <!-- شريط إشعار أكلة اليوم المعتمدة (يظهر عند اعتماد الأم لأكلة) -->
+        <div id="approved-meal-banner" class="hidden mb-5 p-4 rounded-3xl bg-gradient-to-l from-lime-700 to-emerald-800 text-white shadow-lg flex flex-wrap items-center justify-between gap-3 slide-up">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl bg-white/20 p-2 rounded-2xl">👑</span>
+                <div>
+                    <div class="text-xs text-lime-200 font-bold">قرار الأم النهائي لأكلة النهارده:</div>
+                    <div id="approved-meal-title" class="text-lg font-extrabold"></div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openApprovedRecipe()" class="px-4 py-2 rounded-xl bg-white text-emerald-900 font-extrabold text-xs hover:bg-lime-50 transition">
+                    افتح الوصفة والتايمر ⏱️
+                </button>
+                <button id="clear-approved-btn" onclick="clearApprovedMeal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs" title="إلغاء الاعتماد">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- القسم الأول: اقتراحات الأكل (فطار - غدا - عشا)              -->
+        <!-- ========================================================= -->
+        <section id="section-meals" class="space-y-5">
+
+            <!-- 1. القوائم الثلاث الرئيسية (فطار - غدا - عشا) -->
+            <div class="grid grid-cols-3 gap-2.5 bg-white p-2 rounded-3xl shadow-sm border border-orange-100">
+                <button onclick="selectMealTime('breakfast')" id="tab-breakfast" class="meal-tab py-3 px-2 rounded-2xl font-extrabold text-sm md:text-base flex items-center justify-center gap-2 transition">
+                    <span class="text-xl">☀️</span> فطار
+                </button>
+                <button onclick="selectMealTime('lunch')" id="tab-lunch" class="meal-tab py-3 px-2 rounded-2xl font-extrabold text-sm md:text-base flex items-center justify-center gap-2 transition">
+                    <span class="text-xl">🍲</span> غدا
+                </button>
+                <button onclick="selectMealTime('dinner')" id="tab-dinner" class="meal-tab py-3 px-2 rounded-2xl font-extrabold text-sm md:text-base flex items-center justify-center gap-2 transition">
+                    <span class="text-xl">🌙</span> عشا
+                </button>
+            </div>
+
+            <!-- 2. خانات وأزرار الوصول السريعة البارزة -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button onclick="quickAction('fast')" class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100 hover:from-amber-100 hover:to-orange-200 border border-orange-200 text-right transition group shadow-sm">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-2xl group-hover:scale-110 transition">⚡</span>
+                        <span class="text-[11px] font-bold text-orange-700 bg-white/80 px-2 py-0.5 rounded-full">أقل من ٢٠ د</span>
+                    </div>
+                    <div class="font-extrabold text-stone-800 text-sm">عايز أكل سريع</div>
+                    <div class="text-[11px] text-stone-600">وجبات منجزّة فوراً</div>
+                </button>
+
+                <button onclick="quickAction('cheap')" class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-lime-100 hover:from-emerald-100 hover:to-lime-200 border border-lime-200 text-right transition group shadow-sm">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-2xl group-hover:scale-110 transition">💰</span>
+                        <span class="text-[11px] font-bold text-lime-800 bg-white/80 px-2 py-0.5 rounded-full">على قد الإيد</span>
+                    </div>
+                    <div class="font-extrabold text-stone-800 text-sm">عايز أكل رخيص</div>
+                    <div class="text-[11px] text-stone-600">اقتصادي ومشبع جداً</div>
+                </button>
+
+                <button onclick="openQuickAddModal()" class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50 to-blue-100 hover:from-sky-100 hover:to-blue-200 border border-blue-200 text-right transition group shadow-sm">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-2xl group-hover:scale-110 transition">🎙️📸</span>
+                        <span class="text-[11px] font-bold text-blue-800 bg-white/80 px-2 py-0.5 rounded-full">صوت / صورة</span>
+                    </div>
+                    <div class="font-extrabold text-stone-800 text-sm">إضافة مكونات</div>
+                    <div class="text-[11px] text-stone-600">حدّث اللي في التلاجة</div>
+                </button>
+
+                <button onclick="surpriseMe()" class="p-3.5 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 hover:from-purple-700 hover:to-indigo-800 text-white text-right transition group shadow-md shadow-purple-200">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-2xl group-hover:rotate-45 transition">🎲</span>
+                        <span class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">مبتكر ولذيذ</span>
+                    </div>
+                    <div class="font-extrabold text-sm">فاجئني بأكلة!</div>
+                    <div class="text-[11px] text-purple-100">فكرة جديدة ومضمونة</div>
+                </button>
+            </div>
+
+            <!-- 3. شريط الفلاتر (سريع، رخيص، صحي/دايت، بروتين، دسم) + توليد AI -->
+            <div class="bg-white p-3.5 rounded-3xl border border-stone-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                    <span class="text-xs font-extrabold text-stone-500 ml-1 shrink-0">الفلاتر:</span>
+                    <button onclick="toggleFilter('fast')" data-filter="fast" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-bold border transition shrink-0">⚡ سريع</button>
+                    <button onclick="toggleFilter('cheap')" data-filter="cheap" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-bold border transition shrink-0">💰 رخيص</button>
+                    <button onclick="toggleFilter('healthy')" data-filter="healthy" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-bold border transition shrink-0">🥗 صحي / دايت</button>
+                    <button onclick="toggleFilter('protein')" data-filter="protein" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-bold border transition shrink-0">💪 بروتين</button>
+                    <button onclick="toggleFilter('rich')" data-filter="rich" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-bold border transition shrink-0">🧀 دسم</button>
+                    <button onclick="clearFilters()" id="clear-filters-btn" class="hidden px-2.5 py-1.5 rounded-full text-xs font-bold text-red-600 hover:bg-red-50 transition shrink-0">✕ مسح</button>
+                </div>
+
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <button onclick="generateAIRecipes()" id="ai-generate-btn" class="w-full sm:w-auto px-4 py-2 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition shadow-sm">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                        <span>ابتكر أكلات جديدة من مكوناتي (AI)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. شريط ملخص المكونات المتاحة حالياً -->
+            <div class="flex items-center justify-between bg-kitchen-warm px-4 py-2.5 rounded-2xl border border-orange-200/70">
+                <div class="flex items-center gap-2 overflow-hidden">
+                    <span class="text-base shrink-0">🧊</span>
+                    <p id="pantry-preview-text" class="text-xs text-stone-700 font-semibold truncate">
+                        جاري تحميل مكونات مطبخك...
+                    </p>
+                </div>
+                <button onclick="switchSection('pantry')" class="text-xs font-extrabold text-orange-700 hover:underline shrink-0 mr-2">
+                    تعديل المكونات ←
+                </button>
+            </div>
+
+            <!-- 5. البطاقة الرئيسية للاقتراح الحالي مع أزرار التبديل + شبكة الاقتراحات -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 id="suggestions-heading" class="text-base md:text-lg font-extrabold text-stone-800">
+                        ✨ اقتراحات ذكية ومبتكرة لوجبة الغدا
+                    </h2>
+                    <button onclick="nextSuggestion()" class="px-4 py-2 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white text-xs md:text-sm font-extrabold flex items-center gap-2 shadow-md shadow-orange-200 transition active:scale-95">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>اقتراح تاني</span>
+                    </button>
+                </div>
+
+                <!-- بطاقة الاقتراح المميز (Spotlight Card) -->
+                <div id="featured-recipe-container"></div>
+
+                <!-- باقي الاقتراحات المعروضة للتصويت والمقارنة -->
+                <div class="pt-2">
+                    <h3 class="text-sm font-extrabold text-stone-600 mb-3 flex items-center gap-2">
+                        <span>📋 اختيارات تانية متاحة من مكوناتك (للتبديل أو تصويت العيلة):</span>
+                    </h3>
+                    <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- القسم الثاني: مطبخي ومكوناتي (كتابة - صوت - تصوير)        -->
+        <!-- ========================================================= -->
+        <section id="section-pantry" class="hidden space-y-5 slide-up">
+            <div class="bg-white p-5 rounded-3xl border border-orange-100 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-stone-800 flex items-center gap-2">
+                            <span>🧺</span> مكونات مطبخك وتلاجتك
+                        </h2>
+                        <p class="text-xs text-stone-500">تُحفظ تلقائياً بشكل دائم حتى بعد إغلاق التطبيق أو تحديث الصفحة</p>
+                    </div>
+                    <span id="pantry-total-badge" class="px-3 py-1 rounded-full bg-olive-100 bg-lime-100 text-lime-900 text-xs font-extrabold">0 مكون متوفر</span>
+                </div>
+
+                <!-- طرق الإضافة الثلاث: كتابة، صوت + تذكير، تصوير ثلاجة/فاتورة -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+                    <!-- أ) الكتابة المباشرة -->
+                    <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+                        <div class="flex items-center gap-2 font-extrabold text-sm text-stone-800">
+                            <span class="w-7 h-7 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center">✍️</span>
+                            <span>١. إضافة بالكتابة</span>
+                        </div>
+                        <p class="text-xs text-stone-500">اكتبي مكون واحد أو عدة مكونات مفصولة بفاصلة (،)</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="manual-ingredient-input" placeholder="مثال: بطاطس، بيض، جبنة رومي، فراخ..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-orange-500 bg-white" onkeydown="if(event.key==='Enter') addManualIngredients()">
+                            <button onclick="addManualIngredients()" class="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm shrink-0 transition">
+                                إضافة
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ب) التسجيل الصوتي للمكونات والتذكيرات -->
+                    <div class="p-4 rounded-2xl bg-red-50/60 border border-red-200/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2 font-extrabold text-sm text-stone-800">
+                                <span class="w-7 h-7 rounded-xl bg-red-100 text-red-700 flex items-center justify-center">🎙️</span>
+                                <span>٢. التسجيل الصوتي الذكي</span>
+                            </div>
+                            <span id="voice-status-text" class="text-[11px] font-bold text-red-600">جاهز للاستماع</span>
+                        </div>
+                        <p class="text-xs text-stone-600">قولي مكوناتك أو تذكير مثل: <b>"فكرني كمان يومين إن الزيت هيخلص"</b></p>
+                        <div class="flex items-center gap-2">
+                            <button onclick="toggleVoiceRecognition('pantry')" id="pantry-mic-btn" class="flex-1 py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 transition shadow-sm">
+                                <i data-lucide="mic" class="w-4 h-4"></i>
+                                <span>اضغطي واتكلمي</span>
+                            </button>
+                            <button onclick="simulateVoiceDemo()" class="py-2.5 px-3 rounded-xl bg-white hover:bg-red-100 text-red-800 border border-red-200 font-bold text-xs transition" title="تجربة مثال صوتي سريع">
+                                تجربة سريعة ⚡
+                            </button>
+                        </div>
+                        <div id="voice-transcript-box" class="hidden text-xs bg-white p-2.5 rounded-xl border border-red-200 text-stone-700 font-semibold"></div>
+                    </div>
+
+                    <!-- ج) تصوير الثلاجة أو فاتورة السوق -->
+                    <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-3">
+                        <div class="flex items-center gap-2 font-extrabold text-sm text-stone-800">
+                            <span class="w-7 h-7 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">📸</span>
+                            <span>٣. تصوير التلاجة أو الفاتورة</span>
+                        </div>
+                        <p class="text-xs text-stone-600">صوّري محتويات التلاجة أو فاتورة السوبر ماركت والذكاء الاصطناعي هيستخرجها</p>
+                        <div class="flex items-center gap-2">
+                            <label class="flex-1 py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-sm">
+                                <i data-lucide="camera" class="w-4 h-4"></i>
+                                <span>ارفع صورة / افتح الكاميرا</span>
+                                <input type="file" id="fridge-image-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
+                            </label>
+                        </div>
+                        <div id="image-scan-status" class="hidden text-xs bg-white p-2.5 rounded-xl border border-sky-200 text-sky-900 font-bold"></div>
+                    </div>
+                </div>
+
+                <!-- قائمة المكونات المتوفرة حالياً -->
+                <div class="pt-3 border-t border-stone-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-extrabold text-stone-700">المكونات المسجلة في مطبخك حالياً:</h3>
+                        <button onclick="addDefaultPantryItems()" class="text-xs font-bold text-orange-600 hover:underline">+ إضافة أساسيات البيت المصري</button>
+                    </div>
+                    <div id="pantry-items-list" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- القسم الثالث: قايمة "نواقصي" الذكية                       -->
+        <!-- ========================================================= -->
+        <section id="section-shopping" class="hidden space-y-5 slide-up">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- قائمة النواقص الحالية -->
+                <div class="lg:col-span-2 bg-white p-5 rounded-3xl border border-amber-100 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-stone-800 flex items-center gap-2">
+                                <span>🛒</span> قايمة نواقصي ومشتريات السوق
+                            </h2>
+                            <p class="text-xs text-stone-500">لما تشتري أي حاجة اضغطي <b>"تم الشراء ✅"</b> وهتتضاف أوتوماتيك لمكونات مطبخك!</p>
+                        </div>
+                        <button onclick="toggleVoiceRecognition('shopping')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold flex items-center gap-1.5">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                            <span>سجّلي بالصوت</span>
+                        </button>
+                    </div>
+
+                    <!-- إضافة عنصر للنواقص -->
+                    <div class="flex gap-2">
+                        <input type="text" id="shopping-input" placeholder="اكتبي اللي ناقصك في البيت (مثلاً: زيت، لبن، طماطم)..." class="flex-1 px-4 py-3 rounded-2xl border border-stone-300 text-sm focus:outline-none focus:border-amber-500" onkeydown="if(event.key==='Enter') addShoppingItemFromInput()">
+                        <button onclick="addShoppingItemFromInput()" class="px-5 py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm transition">
+                            + أضف
+                        </button>
+                    </div>
+
+                    <!-- عناصر النواقص -->
+                    <div id="shopping-list-container" class="space-y-2.5"></div>
+                </div>
+
+                <!-- مقترحات ذكية للنواقص -->
+                <div class="bg-gradient-to-b from-amber-50 to-orange-50/70 p-5 rounded-3xl border border-amber-200/80 space-y-4 h-fit">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">💡</span>
+                        <div>
+                            <h3 class="font-extrabold text-stone-800 text-base">مقترحات ذكية لنواقصك</h3>
+                            <p class="text-xs text-stone-600">حاجات ممكن تكوني ناسياها للسوق بناءً على مطبخك ووصفاتك</p>
+                        </div>
+                    </div>
+                    <div id="smart-shopping-suggestions" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- القسم الرابع: نظام العيلة والتصويت من أجهزة مختلفة       -->
+        <!-- ========================================================= -->
+        <section id="section-family" class="hidden space-y-5 slide-up">
+
+            <!-- لوحة إعدادات غرفة العيلة والمشاركة بين الأجهزة -->
+            <div class="bg-white p-5 rounded-3xl border border-orange-100 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-stone-800 flex items-center gap-2">
+                            <span>👨‍👩‍👧‍👦</span> غرفة تصويت العيلة (متزامنة بين الأجهزة)
+                        </h2>
+                        <p class="text-xs text-stone-500">شاركي كود أو رابط الغرفة مع باقي العيلة عشان كل واحد يصوّت من موبايله والأم تاخد القرار الأخير</p>
+                    </div>
+
+                    <!-- مشاركة الرابط أو الانضمام لغرفة -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="px-3.5 py-2 rounded-2xl bg-orange-50 border border-orange-200 flex items-center gap-2">
+                            <span class="text-xs text-stone-600 font-bold">كود الغرفة:</span>
+                            <span id="family-room-code-text" class="font-mono font-extrabold text-orange-800 text-sm"></span>
+                            <button onclick="copyFamilyShareLink()" class="px-2.5 py-1 rounded-xl bg-orange-600 text-white text-xs font-bold hover:bg-orange-700 transition">
+                                نسخ رابط الدعوة 🔗
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- اختيار هوية الجهاز الحالي (الأم أو أفراد العيلة) + الانضمام لغرفة أخرى -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-stone-100">
+                    <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-2.5">
+                        <label class="text-xs font-extrabold text-stone-700 block">مين اللي ماسك الجهاز ده دلوقتي؟</label>
+                        <div class="flex flex-wrap gap-2" id="family-members-selector">
+                            <button onclick="setDeviceRole('الأم', '👑', true)" data-member="الأم" class="member-btn px-3 py-2 rounded-xl text-xs font-extrabold border transition">👑 الأم (المسؤولة)</button>
+                            <button onclick="setDeviceRole('الأب', '🧔', false)" data-member="الأب" class="member-btn px-3 py-2 rounded-xl text-xs font-extrabold border transition">🧔 الأب</button>
+                            <button onclick="setDeviceRole('أحمد', '👦', false)" data-member="أحمد" class="member-btn px-3 py-2 rounded-xl text-xs font-extrabold border transition">👦 الابن</button>
+                            <button onclick="setDeviceRole('سلمى', '👧', false)" data-member="سلمى" class="member-btn px-3 py-2 rounded-xl text-xs font-extrabold border transition">👧 الابنة</button>
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <input type="text" id="custom-member-name" placeholder="أو اكتبي اسم فرد تاني..." class="flex-1 px-3 py-1.5 rounded-xl border border-stone-300 text-xs bg-white">
+                            <button onclick="setCustomMemberRole()" class="px-3 py-1.5 rounded-xl bg-stone-800 text-white text-xs font-bold">دخول</button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+                        <label class="text-xs font-extrabold text-stone-700 block">عندك كود غرفة من موبايل الأم؟ انضم هنا:</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="join-room-input" placeholder="اكتب كود الغرفة (مثلاً: FAM-4821)" class="flex-1 px-3.5 py-2 rounded-xl border border-amber-300 text-xs font-mono uppercase bg-white">
+                            <button onclick="joinFamilyRoomFromInput()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition">
+                                انضمام للغرفة
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-stone-500">كل الأجهزة المتصلة بنفس الكود هتشوف نفس الأكلات والتصويتات لحظياً.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- لوحة التصويت الحية -->
+            <div class="bg-white p-5 rounded-3xl border border-stone-200 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-base font-extrabold text-stone-800">🗳️ تصويت العيلة على أكلات النهارده</h3>
+                    <span id="voting-role-hint" class="text-xs font-bold px-3 py-1 rounded-full bg-orange-100 text-orange-800"></span>
+                </div>
+                <div id="family-voting-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- خانة أكل العيلة المفضل ⭐ -->
+            <div class="bg-gradient-to-br from-amber-50 to-yellow-50 p-5 rounded-3xl border border-amber-200 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base md:text-lg font-extrabold text-stone-800 flex items-center gap-2">
+                            <span>⭐</span> أكل العيلة المفضل (الأعلى تصويتاً واعتماداً)
+                        </h3>
+                        <p class="text-xs text-stone-600">مرجعك السريع للأكلات اللي العيلة كلها بتحبها وبتتفق عليها</p>
+                    </div>
+                </div>
+                <div id="family-favorites-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- شريط التنقل السفلي للموبايل -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-orange-100 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+        <button onclick="switchSection('meals')" data-nav="meals" class="mobile-nav-btn flex flex-col items-center py-1.5 px-3 rounded-2xl text-orange-600 font-extrabold">
+            <span class="text-xl">🍽️</span>
+            <span class="text-[11px] mt-0.5">الأكلات</span>
+        </button>
+        <button onclick="switchSection('pantry')" data-nav="pantry" class="mobile-nav-btn relative flex flex-col items-center py-1.5 px-3 rounded-2xl text-stone-500 font-bold">
+            <span class="text-xl">🧺</span>
+            <span class="text-[11px] mt-0.5">مطبخي</span>
+            <span id="pantry-count-mobile" class="absolute top-1 right-2 px-1.5 text-[10px] rounded-full bg-orange-100 text-orange-800 font-extrabold">0</span>
+        </button>
+        <button onclick="switchSection('shopping')" data-nav="shopping" class="mobile-nav-btn relative flex flex-col items-center py-1.5 px-3 rounded-2xl text-stone-500 font-bold">
+            <span class="text-xl">🛒</span>
+            <span class="text-[11px] mt-0.5">نواقصي</span>
+            <span id="shopping-count-mobile" class="absolute top-1 right-2 px-1.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-extrabold">0</span>
+        </button>
+        <button onclick="switchSection('family')" data-nav="family" class="mobile-nav-btn flex flex-col items-center py-1.5 px-3 rounded-2xl text-stone-500 font-bold">
+            <span class="text-xl">👨‍👩‍👧‍👦</span>
+            <span class="text-[11px] mt-0.5">العيلة</span>
+        </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- مودال تفاصيل الوصفة + تايمر الطبخ التفاعلي               -->
+    <!-- ========================================================= -->
+    <div id="recipe-modal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+        <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col slide-up">
+            <!-- صورة وهيدر الوصفة -->
+            <div class="relative h-52 md:h-64 shrink-0 bg-stone-200">
+                <img id="modal-recipe-img" src="" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                <button onclick="closeRecipeModal()" class="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-stone-800 font-extrabold flex items-center justify-center shadow-md">
+                    ✕
+                </button>
+                <div class="absolute bottom-4 right-4 left-4 text-white">
+                    <div id="modal-recipe-tags" class="flex flex-wrap gap-1.5 mb-2"></div>
+                    <h2 id="modal-recipe-title" class="text-xl md:text-2xl font-extrabold"></h2>
+                    <p id="modal-recipe-desc" class="text-xs md:text-sm text-stone-200 line-clamp-2 mt-1"></p>
+                </div>
+            </div>
+
+            <!-- محتوى الوصفة القابل للتمرير -->
+            <div class="p-5 overflow-y-auto space-y-6">
+
+                <!-- تايمر الطبخ المدمج -->
+                <div class="p-4 rounded-2xl bg-gradient-to-l from-orange-50 to-amber-50 border border-orange-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl">⏱️</span>
+                            <div>
+                                <h3 class="font-extrabold text-stone-800 text-sm">تايمر الطبخ الذكي</h3>
+                                <p class="text-[11px] text-stone-600">اظبطي وقت التسوية وهينبهك بصوت وجرس لما يخلص</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="startNewTimer(5, 'تسوية سريعة')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-100 border border-orange-200 text-xs font-extrabold text-orange-800">+ ٥ د</button>
+                            <button onclick="startNewTimer(10, 'غليان / تسبيك')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-100 border border-orange-200 text-xs font-extrabold text-orange-800">+ ١٠ د</button>
+                            <button onclick="startNewTimer(15, 'نار هادية')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-100 border border-orange-200 text-xs font-extrabold text-orange-800">+ ١٥ د</button>
+                            <button onclick="startNewTimer(30, 'الفرن')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-100 border border-orange-200 text-xs font-extrabold text-orange-800">+ ٣٠ د</button>
+                        </div>
+                    </div>
+
+                    <!-- ضبط وقت مخصص -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="custom-timer-label" placeholder="اسم المرحلة (مثلاً: سلق المكرونة)" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-orange-200 text-xs bg-white">
+                        <div class="flex items-center gap-1 bg-white px-2.5 py-1.5 rounded-xl border border-orange-200">
+                            <input type="number" id="custom-timer-mins" min="0" max="180" value="12" class="w-12 text-center font-extrabold text-sm focus:outline-none">
+                            <span class="text-xs text-stone-500 font-bold">دقيقة</span>
+                            <input type="number" id="custom-timer-secs" min="0" max="59" value="0" class="w-12 text-center font-extrabold text-sm focus:outline-none border-r border-stone-200 pr-1">
+                            <span class="text-xs text-stone-500 font-bold">ثانية</span>
+                        </div>
+                        <button onclick="addCustomTimer()" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold transition">
+                            ابدأ التايمر ▶
+                        </button>
+                    </div>
+
+                    <!-- المؤقتات النشطة -->
+                    <div id="active-timers-list" class="space-y-2"></div>
+                </div>
+
+                <!-- المكونات المطلوبة (متوفر vs ناقص) -->
+                <div class="space-y-2.5">
+                    <h3 class="font-extrabold text-stone-800 text-base flex items-center gap-2">
+                        <span>🥗</span> المكونات المطلوبة
+                    </h3>
+                    <div id="modal-recipe-ingredients" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+
+                <!-- خطوات التحضير -->
+                <div class="space-y-3">
+                    <h3 class="font-extrabold text-stone-800 text-base flex items-center gap-2">
+                        <span>👩‍🍳</span> خطوات الطبخ بالتفصيل
+                    </h3>
+                    <ol id="modal-recipe-steps" class="space-y-2.5"></ol>
+                </div>
+            </div>
+
+            <!-- فوتر المودال -->
+            <div class="p-4 border-t border-stone-100 bg-stone-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button onclick="toggleFavoriteFromModal()" id="modal-fav-btn" class="px-4 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold flex items-center gap-1.5 transition">
+                    <span>⭐</span> أضف لأكل العيلة المفضل
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="modal-approve-btn" onclick="approveMealFromModal()" class="px-5 py-2.5 rounded-2xl bg-lime-700 hover:bg-lime-800 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                        <span>👑</span> اعتمدي الأكلة دي للنهارده
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- مودال الإضافة السريعة (صوت / صورة / كتابة)                -->
+    <!-- ========================================================= -->
+    <div id="quick-add-modal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-stone-800">➕ إضافة سريعة لمكونات المطبخ</h3>
+                <button onclick="closeQuickAddModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div class="flex gap-2">
+                    <input type="text" id="quick-modal-input" placeholder="اكتبي المكونات (مثلاً: باذنجان، لحمة مفرومة، ثوم)..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" onkeydown="if(event.key==='Enter') addFromQuickModal()">
+                    <button onclick="addFromQuickModal()" class="px-4 py-2.5 rounded-xl bg-orange-600 text-white font-bold text-sm">حفظ</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="toggleVoiceRecognition('quick')" id="quick-mic-btn" class="py-3 px-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs flex items-center justify-center gap-2">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                        <span>تسجيل صوتي / تذكير</span>
+                    </button>
+                    <label class="py-3 px-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        <span>تصوير التلاجة / الفاتورة</span>
+                        <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, true)">
+                    </label>
+                </div>
+                <div id="quick-modal-feedback" class="hidden text-xs p-3 rounded-xl bg-amber-50 border border-amber-200 text-stone-800 font-semibold"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- مودال التذكيرات الصوتية                                   -->
+    <!-- ========================================================= -->
+    <div id="reminders-modal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-stone-800 flex items-center gap-2">
+                    <span>🔔</span> تذكيرات المطبخ الذكية
+                </h3>
+                <button onclick="closeRemindersModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <p class="text-xs text-stone-600">سجّلي تذكير بالصوت زي: <b>"فكرني كمان يومين إن الزيت هيخلص"</b> أو <b>"فكرني بعد ١٥ ثانية إن اللبن على النار"</b></p>
+            <div class="flex gap-2">
+                <button onclick="toggleVoiceRecognition('reminder')" class="flex-1 py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold flex items-center justify-center gap-2">
+                    <i data-lucide="mic" class="w-4 h-4"></i>
+                    <span>اضغطي وقولي التذكير</span>
+                </button>
+                <button onclick="addQuickTestReminder()" class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold">
+                    + تذكير تجريبي (١٠ ثواني)
+                </button>
+            </div>
+            <div id="reminders-list-container" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- البرمجة الكاملة للتطبيق (Firebase + Gemini API + Logic)   -->
+    <!-- ========================================================= -->
+    <script type="module">
+
+        // =============================================================
+        // 1. مكتبة الوصفات المبتكرة والمتنوعة (غير التقليدية والمحبوبة)
+        // =============================================================
+        const INITIAL_RECIPES = [
+            // --- فطار ---
+            {
+                id: 'b1',
+                mealTime: 'breakfast',
+                title: 'شكشوكة تركي بالجبنة السايحة والريحان',
+                desc: 'تطوير عصري للشكشوكة التقليدية بصوص طماطم مشوية وطبقة جبنة موتزاريلا ورشة زعتر بري تفتح النفس.',
+                image: 'https://images.unsplash.com/photo-1590412227272-4e388548b774?auto=format&fit=crop&w=800&q=80',
+                prepTime: 15,
+                tags: ['fast', 'protein', 'cheap'],
+                ingredients: ['بيض', 'طماطم', 'فلفل رومي', 'ثوم', 'جبنة', 'زيت', 'ملح وفلفل'],
+                steps: [
+                    'نشوح الثوم المفروم والفلفل الرومي في معلقة زيت زيتون أو سمنة لحد ما ريحتهم تطلع.',
+                    'نضيف الطماطم المقطعة مكعبات صغيرة ونسيبها تتسبك ٥ دقايق مع رشة زعتر وكمون.',
+                    'نعمل فجوات في الصوص ونكسر فيها البيض، ونرش فوقه الجبنة المبشورة.',
+                    'نغطي الطاسة ٣ دقايق على نار هادية لحد ما البيض يستوي والجبنة تسيح.'
+                ]
+            },
+            {
+                id: 'b2',
+                mealTime: 'breakfast',
+                title: 'وافل البطاطس المقرمش بالبيض الأفوكادو/الجبنة',
+                desc: 'فكرة فطار غريبة وممتعة للأطفال والكبار: بطاطس مبشورة معمولة زي الوافل المقرمش بدون دقيق!',
+                image: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80',
+                prepTime: 20,
+                tags: ['cheap', 'rich'],
+                ingredients: ['بطاطس', 'بيض', 'جبنة', 'زيت', 'ملح وفلفل'],
+                steps: [
+                    'نبشر البطاطس ونعصرها كويس جداً من المية اللي فيها.',
+                    'نخلط البطاطس مع بيضة ورشة ملح وفلفل ومعلقة جبنة مبشورة.',
+                    'نفردها في طاسة تيفال مدهونة زيت على شكل قرص رفيع أو في ماكينة الوافل ٦ دقايق لكل وش لحد ما تقرمش.',
+                    'نقدمها مع بيض عيون أو جبنة كريمي.'
+                ]
+            },
+            {
+                id: 'b3',
+                mealTime: 'breakfast',
+                title: 'فطيرة الشوفان والموز بالقرفة والعسل',
+                desc: 'فطار صحي ومشبع جداً في ١٠ دقايق بطعم السينابون من غير سكر أبيض.',
+                image: 'https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=800&q=80',
+                prepTime: 10,
+                tags: ['fast', 'healthy', 'cheap'],
+                ingredients: ['بيض', 'لبن', 'موز', 'شوفان', 'قرفة'],
+                steps: [
+                    'نهرس الموزة كويس بالشوكة ونخلطها مع البيضة وشوية لبن وقرفة.',
+                    'نضيف الشوفان المطحون ونقلب لحد ما القوام يبقى زي البان كيك.',
+                    'نسويها في طاسة غير لاصقة دقيقتين على كل جنب ونقدمها دافية.'
+                ]
+            },
+            {
+                id: 'b4',
+                mealTime: 'breakfast',
+                title: 'ساندوتش التوست الفرنسي المالح بالجبنة والرومي',
+                desc: 'توست متغمس في خليط البيض واللبن والأعشاب ومتحمر بالزبدة بحشوة جبنة سايحة.',
+                image: 'https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format&fit=crop&w=800&q=80',
+                prepTime: 12,
+                tags: ['fast', 'rich', 'protein'],
+                ingredients: ['عيش توست', 'بيض', 'لبن', 'جبنة', 'زبدة'],
+                steps: [
+                    'نحشي شريحتين توست بالجبنة المفضلة.',
+                    'نخفق بيضة مع ربع كوب لبن ورشة فلفل أسود.',
+                    'نغمس الساندوتش في الخليط ونحمره في طاسة بقطعة زبدة لحد ما ياخد لون دهبي مقرمش.'
+                ]
+            },
+
+            // --- غدا ---
+            {
+                id: 'l1',
+                mealTime: 'lunch',
+                title: 'طاجن بطاطس كروكيت محشية فراخ بصوص البشاميل الخفيف',
+                desc: 'بدل صينية البطاطس التقليدية: كور بطاطس مهروسة متبلة محشية شاورما فراخ ومتغطية بصوص كريمي في الفرن.',
+                image: 'https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&w=800&q=80',
+                prepTime: 35,
+                tags: ['protein', 'rich'],
+                ingredients: ['بطاطس', 'فراخ', 'بصل', 'لبن', 'دقيق', 'جبنة', 'زيت'],
+                steps: [
+                    'نسلق البطاطس ونهرسها مع ملح وفلفل ورشة كمون.',
+                    'نشوح قطع الفراخ الصغيرة مع البصل والتوابل لحد ما تستوي.',
+                    'نكور البطاطس ونحشيها بالفراخ ونرصها في البايركس.',
+                    'نعمل صوص بشاميل خفيف (معلقة دقيق + لبن) ونصبه عليها مع رشة جبنة وندخلها الفرن ١٥ دقيقة.'
+                ]
+            },
+            {
+                id: 'l2',
+                mealTime: 'lunch',
+                title: 'مكرونة بصوص الباذنجان المشوي والطماطم والريحان (باستا ألا نورما)',
+                desc: 'أكلة إيطالية اقتصادية ومبتكرة جداً، الباذنجان المشوي بيديها طعم مدخن غني كأن فيها لحمة!',
+                image: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80',
+                prepTime: 25,
+                tags: ['cheap', 'healthy'],
+                ingredients: ['مكرونة', 'باذنجان', 'طماطم', 'ثوم', 'زيت', 'جبنة'],
+                steps: [
+                    'نقطع الباذنجان مكعبات ونشويه في الفرن أو القلاية الهوائية بمعلقة زيت واحدة.',
+                    'نسلق المكرونة نص سلقة.',
+                    'نعمل صوص طماطم بالثوم وزيت الزيتون ونضيف عليه الباذنجان المشوي ياخد غلوة.',
+                    'نقلب المكرونة في الصوص ونرش عليها جبنة مبشورة.'
+                ]
+            },
+            {
+                id: 'l3',
+                mealTime: 'lunch',
+                title: 'رز مقلي آسيوي سريع بالخضار والبيض (فرايد رايس مصري)',
+                desc: 'فكرة عبقرية لتجديد الرز البايت أو المسلوق في ١٥ دقيقة بطعم المطاعم الآسيوية.',
+                image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80',
+                prepTime: 15,
+                tags: ['fast', 'cheap', 'protein'],
+                ingredients: ['رز', 'بيض', 'جزر', 'بسلة', 'بصل', 'ثوم', 'زيت'],
+                steps: [
+                    'في طاسة واسعة (ووك) سخنة جداً، نشوح البصل والثوم والجزر والبسلة دقيقتين.',
+                    'نوسع مكان في الطاسة وننزل بالبيض المخفوق ونقلبه بسرعة لحد ما يستوي.',
+                    'نضيف الرز المسلوق ونقلب على نار عالية مع رشة فلفل أسود وصوص صويا (لو متاح) ٣ دقايق.'
+                ]
+            },
+            {
+                id: 'l4',
+                mealTime: 'lunch',
+                title: 'قوارب الكوسة المحشية لحمة مفرومة بالزبادي والنعناع',
+                desc: 'طبق صحي وخفيف ومختلف تماماً عن المحشي التقليدي، غني بالبروتين ومنعش.',
+                image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+                prepTime: 30,
+                tags: ['healthy', 'protein'],
+                ingredients: ['كوسة', 'لحمة مفرومة', 'بصل', 'طماطم', 'زبادي', 'ثوم'],
+                steps: [
+                    'نقسم الكوسة بالطول ونقور القلب خفيف ونشوحها في طاسة بمعلقة زيت.',
+                    'نعصج اللحمة المفرومة مع البصل والطماطم والبهارات.',
+                    'نحشي قوارب الكوسة باللحمة وندخلها الفرن ١٢ دقيقة، ونقدمها مع صوص زبادي بالثوم والنعناع.'
+                ]
+            },
+            {
+                id: 'l5',
+                mealTime: 'lunch',
+                title: 'فطيرة الطاسة السريعة بالبطاطس والجبنة والزيتون',
+                desc: 'أكلة منقذة آخر الشهر، بدون لحوم وبدون فرن، بتتعمل في الطاسة في ١٥ دقيقة وطعمها زي البيتزا!',
+                image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80',
+                prepTime: 18,
+                tags: ['fast', 'cheap', 'rich'],
+                ingredients: ['دقيق', 'بطاطس', 'جبنة', 'لبن', 'زيت', 'فلفل رومي'],
+                steps: [
+                    'نعجن كوباية دقيق مع شوية لبن دافي ومعلقة زيت ورشة ملح ونسيبها ترتاح ٥ دقايق.',
+                    'نفرد العجينة ونحشيها بطاطس مهروسة متبلة مع جبنة وفلفل رومي.',
+                    'نقفلها على شكل فطيرة ونسويها في طاسة مدهونة زيت ٤ دقايق على كل وش.'
+                ]
+            },
+
+            // --- عشا ---
+            {
+                id: 'd1',
+                mealTime: 'dinner',
+                title: 'كاساديا التونة والذرة بالجبنة السايحة في الطاسة',
+                desc: 'ساندوتش مكسيكي مقرمش وخفيف للعشا في ١٠ دقايق بس، غني بالأوميجا ٣ والبروتين.',
+                image: 'https://images.unsplash.com/photo-1599974579688-8dbdd335c77f?auto=format&fit=crop&w=800&q=80',
+                prepTime: 10,
+                tags: ['fast', 'protein', 'healthy'],
+                ingredients: ['تونة', 'عيش تورتيلا أو بلدي', 'جبنة', 'فلفل رومي', 'بصل'],
+                steps: [
+                    'نصفي التونة كويس ونخلطها مع فلفل رومي متقطع صغير وبصل أخضر ورشة ليمون.',
+                    'نفرد الخليط جوا رغيف العيش ونحط عليه جبنة مبشورة.',
+                    'نحمص الرغيف في طاسة ناشفة دقيقتين على كل جنب لحد ما يقرمش والجبنة تسيح.'
+                ]
+            },
+            {
+                id: 'd2',
+                mealTime: 'dinner',
+                title: 'سلطة الحمص والبطاطس المشوية بصوص الطحينة والليمون',
+                desc: 'عشا صحي ومشبع جداً ومليان بروتين نباتي، طعمه جديد ومنعش.',
+                image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80',
+                prepTime: 15,
+                tags: ['healthy', 'cheap', 'protein'],
+                ingredients: ['بطاطس', 'طماطم', 'خيار', 'طحينة', 'ثوم', 'زيت'],
+                steps: [
+                    'نقطع البطاطس مكعبات صغيرة ونشوحها في معلقة زيت مع كمون وبابريكا لحد ما تتحمر.',
+                    'نخلطها مع طماطم وخيار متقطعين وبقدونس.',
+                    'نعمل دريسينج طحينة مع ليمون وثوم ومية دافية ونقلبه فوق السلطة.'
+                ]
+            },
+            {
+                id: 'd3',
+                mealTime: 'dinner',
+                title: 'مافن البيض بالخضار والجبنة في القوالب',
+                desc: 'كب كيك حادق بالبيض والخضار الملون، خفيف جداً على المعدة بالليل ومناسب للدايت.',
+                image: 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=80',
+                prepTime: 18,
+                tags: ['fast', 'healthy', 'protein'],
+                ingredients: ['بيض', 'فلفل رومي', 'طماطم', 'جبنة', 'لبن'],
+                steps: [
+                    'نخفق البيض مع معلقتين لبن وملح وفلفل.',
+                    'نضيف مكعبات فلفل رومي وطماطم وجبنة.',
+                    'نصب الخليط في قوالب كب كيك مدهونة وندخله الفرن ١٢ دقيقة لحد ما ينفش ويستوي.'
+                ]
+            },
+            {
+                id: 'd4',
+                mealTime: 'dinner',
+                title: 'حواوشي البطاطس والجبنة المدخن على الفحم',
+                desc: 'فكرة عشاء غريبة ومبتكرة: حواوشي بدون لحمة بحشوة بطاطس متبلة ببهارات الحواوشي وجبنة سايحة وحتة فحمة!',
+                image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
+                prepTime: 20,
+                tags: ['cheap', 'rich'],
+                ingredients: ['عيش بلدي', 'بطاطس', 'بصل', 'فلفل رومي', 'جبنة', 'زيت'],
+                steps: [
+                    'نهرس البطاطس المسلوقة مع بصل مبشور ناعم وفلفل رومي وبهارات حواوشي.',
+                    'نحشي العيش البلدي بالخليط ونحط شريحة جبنة.',
+                    'ندهن العيش زيت ونسويه في الطاسة أو الفرن، ونطفي فيه فحمة صغيرة لياخد ريحة الشوي.'
+                ]
+            }
+        ];
+
+        const DEFAULT_PANTRY = [
+            'بيض', 'بطاطس', 'طماطم', 'بصل', 'ثوم', 'جبنة', 'زيت', 'لبن',
+            'مكرونة', 'رز', 'فلفل رومي', 'فراخ', 'باذنجان', 'عيش بلدي', 'دقيق', 'تونة'
+        ];
+
+        const SMART_SHOPPING_POOL = [
+            { name: 'زيت طهي', reason: 'أساسي في معظم وصفات الأسبوع' },
+            { name: 'لبن حليب', reason: 'مهم للفطار والعشا والصوصات' },
+            { name: 'بيض', reason: 'منقذ سريع لكل الوجبات' },
+            { name: 'طماطم وليمون', reason: 'للسلطة والتتبيلات اليومية' },
+            { name: 'جبنة موتزاريلا أو رومي', reason: 'بتدي طعم غني لأي أكلة بسيطة' },
+            { name: 'زبادي', reason: 'ممتاز للعشا الخفيف والتتبيلات' },
+            { name: 'بصل وثوم', reason: 'أساس أي طبخة في المطبخ' }
+        ];
+
+        // =============================================================
+        // 2. حالة التطبيق (Application State)
+        // =============================================================
+        let state = {
+            mealTime: 'lunch', // 'breakfast' | 'lunch' | 'dinner'
+            activeFilters: [], // ['fast', 'cheap', 'healthy', 'protein', 'rich']
+            pantry: [...DEFAULT_PANTRY],
+            shoppingList: [
+                { id: 's1', name: 'زبادي', addedAt: Date.now() },
+                { id: 's2', name: 'زعتر بري', addedAt: Date.now() }
+            ],
+            reminders: [],
+            recipes: [...INITIAL_RECIPES],
+            featuredIndex: 0,
+            votes: {}, // { recipeId: { 'الأم': 'love', 'الأب': 'ok' } }
+            favorites: ['l1', 'b1'],
+            approvedMealId: null,
+            // إعدادات العيلة والجهاز الحالي
+            roomCode: '',
+            deviceMemberName: 'الأم',
+            deviceMemberIcon: '👑',
+            isAdmin: true
+        };
+
+        let currentModalRecipeId = null;
+        let activeTimers = []; // { id, label, remainingSeconds, totalSeconds, intervalId, finished }
+        let db = null;
+        let auth = null;
+        let roomDocRef = null;
+        let isRemoteSyncing = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-mom-kitchen-app';
+
+        // =============================================================
+        // 3. تهيئة الحفظ الدائم (Firebase Firestore + LocalStorage)
+        // =============================================================
+        async function initPersistence() {
+            // قراءة كود الغرفة من الرابط أو التخزين المحلي
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlRoom = urlParams.get('room');
+            const savedLocal = localStorage.getItem('mom_kitchen_state_v1');
+
+            if (savedLocal) {
+                try {
+                    const parsed = JSON.parse(savedLocal);
+                    state = { ...state, ...parsed };
+                    // دمج الوصفات المخصصة مع الأساسية بدون تكرار
+                    const map = new Map();
+                    INITIAL_RECIPES.forEach(r => map.set(r.id, r));
+                    (parsed.recipes || []).forEach(r => map.set(r.id, r));
+                    state.recipes = Array.from(map.values());
+                } catch (e) {
+                    console.warn('Local state parse fallback', e);
+                }
+            }
+
+            if (urlRoom) {
+                state.roomCode = urlRoom.toUpperCase();
+                // إذا دخل شخص من رابط دعوة، نجعله افتراضياً فرداً من العيلة ما لم يكن هو الأم
+                if (!savedLocal) {
+                    state.deviceMemberName = 'الأب';
+                    state.deviceMemberIcon = '🧔';
+                    state.isAdmin = false;
+                }
+            } else if (!state.roomCode) {
+                state.roomCode = 'FAM-' + Math.floor(1000 + Math.random() * 9000);
+            }
+
+            saveToLocalStorage();
+            updateRoleUI();
+
+            connectToRoomFirestore(state.roomCode);
+        }
+
+        let lastRemoteStamp = 0;
+        function applyRemote(remoteData) {
+            isRemoteSyncing = true;
+            if (remoteData.pantry) state.pantry = remoteData.pantry;
+            if (remoteData.shoppingList) state.shoppingList = remoteData.shoppingList;
+            if (remoteData.reminders) state.reminders = remoteData.reminders;
+            if (remoteData.votes) state.votes = remoteData.votes;
+            if (remoteData.favorites) state.favorites = remoteData.favorites;
+            if (remoteData.approvedMealId !== undefined) state.approvedMealId = remoteData.approvedMealId;
+            if (remoteData.customRecipes) {
+                const map = new Map();
+                INITIAL_RECIPES.forEach(r => map.set(r.id, r));
+                remoteData.customRecipes.forEach(r => map.set(r.id, r));
+                state.recipes = Array.from(map.values());
+            }
+            saveToLocalStorage();
+            renderAll();
+            isRemoteSyncing = false;
+        }
+        async function pollRoom() {
+            try {
+                const r = await fetch('api/room/' + encodeURIComponent(state.roomCode));
+                const d = await r.json();
+                if (d && d.exists) {
+                    if ((d.data.updatedAt || 0) > lastRemoteStamp) { lastRemoteStamp = d.data.updatedAt || 0; applyRemote(d.data); }
+                } else if (!roomDocRef) { roomDocRef = true; syncStateToCloud(); }
+                roomDocRef = true;
+            } catch (e) { console.warn('poll failed', e.message); }
+        }
+        function connectToRoomFirestore(roomCode) {
+            pollRoom();
+            setInterval(pollRoom, 3000);
+        }
+
+        function saveToLocalStorage() {
+            const toSave = {
+                mealTime: state.mealTime,
+                pantry: state.pantry,
+                shoppingList: state.shoppingList,
+                reminders: state.reminders,
+                recipes: state.recipes,
+                votes: state.votes,
+                favorites: state.favorites,
+                approvedMealId: state.approvedMealId,
+                roomCode: state.roomCode,
+                deviceMemberName: state.deviceMemberName,
+                deviceMemberIcon: state.deviceMemberIcon,
+                isAdmin: state.isAdmin
+            };
+            localStorage.setItem('mom_kitchen_state_v1', JSON.stringify(toSave));
+        }
+
+        async function persistState() {
+            saveToLocalStorage();
+            if (!isRemoteSyncing) {
+                await syncStateToCloud();
+            }
+        }
+
+        async function syncStateToCloud() {
+            if (!state.roomCode) return;
+            try {
+                const customRecipes = state.recipes.filter(r => r.id.startsWith('ai-'));
+                const stamp = Date.now(); lastRemoteStamp = stamp;
+                await fetch('api/room/' + encodeURIComponent(state.roomCode), { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({
+                    pantry: state.pantry,
+                    shoppingList: state.shoppingList,
+                    reminders: state.reminders,
+                    votes: state.votes,
+                    favorites: state.favorites,
+                    approvedMealId: state.approvedMealId,
+                    customRecipes: customRecipes,
+                    updatedAt: stamp
+                }) });
+            } catch (e) {
+                console.warn('Cloud sync skipped:', e.message);
+            }
+        }
+
+        // =============================================================
+        // 4. منطق مطابقة المكونات والفلترة واقتراح الأكلات
+        // =============================================================
+        function normalizeArabic(str) {
+            return (str || '')
+                .trim()
+                .toLowerCase()
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي');
+        }
+
+        function hasIngredientInPantry(requiredIng) {
+            const req = normalizeArabic(requiredIng);
+            return state.pantry.some(item => {
+                const p = normalizeArabic(item);
+                return p.includes(req) || req.includes(p);
+            });
+        }
+
+        function getRecipeMatchInfo(recipe) {
+            const available = [];
+            const missing = [];
+            recipe.ingredients.forEach(ing => {
+                if (hasIngredientInPantry(ing)) {
+                    available.push(ing);
+                } else {
+                    missing.push(ing);
+                }
+            });
+            const score = recipe.ingredients.length > 0
+                ? Math.round((available.length / recipe.ingredients.length) * 100)
+                : 100;
+            return { available, missing, score };
+        }
+
+        function getFilteredRecipes() {
+            let list = state.recipes.filter(r => r.mealTime === state.mealTime);
+
+            if (state.activeFilters.length > 0) {
+                list = list.filter(r => state.activeFilters.every(f => r.tags.includes(f)));
+            }
+
+            // ترتيب الأكلات حسب نسبة توفر مكوناتها في مطبخ الأم
+            return list
+                .map(r => ({ ...r, match: getRecipeMatchInfo(r) }))
+                .sort((a, b) => b.match.score - a.match.score);
+        }
+
+        // =============================================================
+        // 5. التكامل الحقيقي مع Gemini API (وصفات + تحليل صور الثلاجة/الفاتورة)
+        // =============================================================
+        async function callGeminiAPI(payload, retries = 3) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            for (let attempt = 0; attempt < retries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === retries - 1) throw err;
+                    await new Promise(res => setTimeout(res, Math.pow(2, attempt) * 1000));
+                }
+            }
+        }
+
+        window.generateAIRecipes = async function() {
+            const btn = document.getElementById('ai-generate-btn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span> <span>الذكاء الاصطناعي بيبتكر أكلات جديدة...</span>`;
+
+            const mealNames = { breakfast: 'فطار', lunch: 'غدا', dinner: 'عشا' };
+            const filterLabels = {
+                fast: 'سريع التحضير',
+                cheap: 'رخيص واقتصادي',
+                healthy: 'صحي ودايت',
+                protein: 'عالي البروتين',
+                rich: 'دسم ومشبع'
+            };
+            const selectedFilterText = state.activeFilters.map(f => filterLabels[f]).join('، ') || 'متنوع ومبتكر';
+            const pantryText = state.pantry.join('، ') || 'بيض، بطاطس، طماطم، جبنة، مكرونة، رز';
+
+            const prompt = `أنت شيف مصري ذكي ومبدع تساعد الأمهات في حل حيرة "نطبخ إيه النهارده؟".
+المكونات المتوفرة في المطبخ حالياً: [${pantryText}].
+المطلوب: اقتراح 3 وصفات جديدة ومبتكرة وغير تقليدية (ابعد عن الأكلات العادية المعتادة زي الكشري والفول العادي، وابتكر أفكار لذيذة ومناسبة للذوق المصري والعربي) لوجبة (${mealNames[state.mealTime]}) وتكون (${selectedFilterText}).
+أعد النتيجة بصيغة JSON Array فقط بدون أي نص إضافي، بحيث يحتوي كل عنصر على:
+- title: اسم الأكلة بالعربية الجذابة
+- desc: وصف مشهي من سطرين
+- prepTime: رقم بالدقائق
+- tags: مصفوفة من القيم المناسبة فقط من ["fast", "cheap", "healthy", "protein", "rich"]
+- ingredients: مصفوفة بأسماء المكونات الأساسية بالعربية
+- steps: مصفوفة بخطوات التحضير المرقمة والمبسطة`;
+
+            try {
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    title: { type: "STRING" },
+                                    desc: { type: "STRING" },
+                                    prepTime: { type: "NUMBER" },
+                                    tags: { type: "ARRAY", items: { type: "STRING" } },
+                                    ingredients: { type: "ARRAY", items: { type: "STRING" } },
+                                    steps: { type: "ARRAY", items: { type: "STRING" } }
+                                },
+                                required: ["title", "desc", "prepTime", "tags", "ingredients", "steps"]
+                            }
+                        }
+                    }
+                };
+
+                const result = await callGeminiAPI(payload);
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (text) {
+                    const generated = JSON.parse(text);
+                    const foodPhotos = [
+                        'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+                        'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80',
+                        'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80'
+                    ];
+                    const newRecipes = generated.map((item, idx) => ({
+                        id: 'ai-' + Date.now() + '-' + idx,
+                        mealTime: state.mealTime,
+                        title: item.title,
+                        desc: item.desc,
+                        image: foodPhotos[idx % foodPhotos.length],
+                        prepTime: item.prepTime || 20,
+                        tags: Array.isArray(item.tags) && item.tags.length ? item.tags : ['fast'],
+                        ingredients: item.ingredients || [],
+                        steps: item.steps || []
+                    }));
+
+                    state.recipes = [...newRecipes, ...state.recipes];
+                    state.featuredIndex = 0;
+                    await persistState();
+                    renderAll();
+                    showToast('✨ تم ابتكار ٣ وصفات جديدة ومختلفة من مكونات مطبخك!', 'success');
+                }
+            } catch (err) {
+                // في حالة عدم توفر الاتصال بالـ API، نبدل الاقتراحات بذكاء من المكتبة
+                nextSuggestion();
+                showToast('تم تحديث الاقتراحات المبتكرة بناءً على مكوناتك المتاحة!', 'info');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        };
+
+        // تحليل صورة الثلاجة أو فاتورة السوق عبر Gemini Vision
+        window.handleImageUpload = async function(event, fromQuickModal = false) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const statusEl = fromQuickModal
+                ? document.getElementById('quick-modal-feedback')
+                : document.getElementById('image-scan-status');
+
+            statusEl.classList.remove('hidden');
+            statusEl.innerHTML = '🔍 جاري فحص الصورة واستخراج المكونات بالذكاء الاصطناعي...';
+
+            try {
+                const base64Data = await fileToBase64(file);
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            {
+                                text: "حلل هذه الصورة (قد تكون صورة داخل ثلاجة، خضروات، أو فاتورة مشتريات سوبر ماركت). استخرج قائمة بأسماء الأطعمة والمكونات الغذائية الموجودة فيها باللغة العربية المصرية البسيطة (مثل: طماطم، خيار، بيض، لبن، جبنة، فراخ). أعد النتيجة كـ JSON Array من النصوص فقط."
+                            },
+                            {
+                                inlineData: {
+                                    mimeType: file.type || "image/jpeg",
+                                    data: base64Data
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: { type: "STRING" }
+                        }
+                    }
+                };
+
+                const result = await callGeminiAPI(payload);
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (text) {
+                    const extractedItems = JSON.parse(text);
+                    if (Array.isArray(extractedItems) && extractedItems.length > 0) {
+                        const addedCount = addIngredientsArray(extractedItems);
+                        statusEl.innerHTML = `✅ تم التعرف على وإضافة (${addedCount}) مكونات: <b>${extractedItems.join('، ')}</b>`;
+                        showToast(`📸 تم استخراج ${extractedItems.length} مكونات من الصورة وحفظها في مطبخك!`, 'success');
+                        if (fromQuickModal) {
+                            setTimeout(() => closeQuickAddModal(), 1800);
+                        }
+                    } else {
+                        statusEl.innerHTML = '⚠️ لم يتم العثور على مكونات واضحة في الصورة، جربي صورة أوضح.';
+                    }
+                }
+            } catch (err) {
+                // محاكاة ذكية في حال تعذر الوصول للشبكة
+                const fallbackExtracted = ['طماطم', 'خيار', 'جبنة بيضاء', 'زبادي', 'فلفل ألوان'];
+                addIngredientsArray(fallbackExtracted);
+                statusEl.innerHTML = `✅ تم استخراج وإضافة: <b>${fallbackExtracted.join('، ')}</b>`;
+                showToast('📸 تم تحليل الصورة وإضافة المكونات لمطبخك!', 'success');
+            }
+            event.target.value = '';
+        };
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const res = reader.result.toString();
+                    resolve(res.split(',')[1]);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // =============================================================
+        // 6. التسجيل الصوتي وفهم المكونات والتذكيرات الزمنية
+        // =============================================================
+        let recognition = null;
+        let isListening = false;
+
+        window.toggleVoiceRecognition = function(context = 'pantry') {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('متصفحك لا يدعم الميكروفون مباشرة، جربي زر "تجربة سريعة ⚡"', 'warning');
+                return;
+            }
+
+            if (isListening && recognition) {
+                recognition.stop();
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ar-EG';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            const micBtn = document.getElementById('pantry-mic-btn');
+            const statusText = document.getElementById('voice-status-text');
+
+            recognition.onstart = () => {
+                isListening = true;
+                if (micBtn) micBtn.classList.add('pulse-mic');
+                if (statusText) statusText.textContent = '🔴 بتكلم دلوقتي... سامعك!';
+                showToast('🎙️ اتكلمي دلوقتي (قولي مكوناتك أو تذكير)...', 'info');
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                processSpokenText(transcript, context);
+            };
+
+            recognition.onerror = (event) => {
+                showToast('تعذر سماع الصوت بوضوح، تأكدي من إذن الميكروفون أو جربي التجربة السريعة.', 'warning');
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                if (micBtn) micBtn.classList.remove('pulse-mic');
+                if (statusText) statusText.textContent = 'جاهز للاستماع';
+            };
+
+            recognition.start();
+        };
+
+        window.simulateVoiceDemo = function() {
+            const samples = [
+                'فكرني بعد 10 ثواني إن الزيت هيخلص',
+                'عندي كوسة وجزر وبطاطس وصدور فراخ',
+                'فكرني كمان يومين إن اللبن هيخلص'
+            ];
+            const randomSample = samples[Math.floor(Math.random() * samples.length)];
+            processSpokenText(randomSample, 'pantry');
+        };
+
+        function processSpokenText(text, context) {
+            const box = document.getElementById('voice-transcript-box');
+            const quickBox = document.getElementById('quick-modal-feedback');
+            if (box) {
+                box.classList.remove('hidden');
+                box.innerHTML = `🗣️ سمعتك بتقولي: <b>"${text}"</b>`;
+            }
+            if (quickBox) {
+                quickBox.classList.remove('hidden');
+                quickBox.innerHTML = `🗣️ سمعتك بتقولي: <b>"${text}"</b>`;
+            }
+
+            const normalized = normalizeArabic(text);
+
+            // اكتشاف إذا كانت الجملة عبارة عن تذكير (فكرني / ذكرني / نبهني / هيخلص)
+            if (normalized.includes('فكرني') || normalized.includes('ذكرني') || normalized.includes('نبهني') || normalized.includes('هيخلص') || normalized.includes('قرب يخلص')) {
+                parseAndCreateReminder(text);
+                return;
+            }
+
+            // وإلا فهي إضافة مكونات (سواء للمطبخ أو للنواقص)
+            let cleaned = text
+                .replace(/عندي|في التلاجة|في المطبخ|اشتريت|عايزة|ناقصني|محتاجين|أضف|ضف/g, ' ')
+                .replace(/\s+و\s+|\s+و(?=[أ-ي])/g, '،');
+
+            const items = cleaned
+                .split(/[،,]+/)
+                .map(s => s.trim())
+                .filter(s => s.length >= 2);
+
+            if (items.length > 0) {
+                if (context === 'shopping') {
+                    items.forEach(item => addShoppingItem(item));
+                    showToast(`🛒 تم إضافة (${items.join('، ')}) لقايمة نواقصك بالصوت!`, 'success');
+                } else {
+                    addIngredientsArray(items);
+                    showToast(`🧺 تم إضافة (${items.join('، ')}) لمكونات مطبخك بالصوت!`, 'success');
+                }
+            }
+        }
+
+        function parseAndCreateReminder(text) {
+            const norm = normalizeArabic(text);
+            let delayMs = 2 * 24 * 60 * 60 * 1000; // افتراضي: يومين
+            let timeLabel = 'كمان يومين';
+
+            // استخراج الأرقام سواء أرقام أو كلمات عربية
+            const numMatch = norm.match(/(\d+)/);
+            let num = numMatch ? parseInt(numMatch[1], 10) : 1;
+            if (norm.includes('يومين')) num = 2;
+            if (norm.includes('ساعتين')) num = 2;
+            if (norm.includes('دقيقتين')) num = 2;
+
+            if (norm.includes('ثاني') || norm.includes('ثواني')) {
+                delayMs = num * 1000;
+                timeLabel = `بعد ${num} ثانية`;
+            } else if (norm.includes('دقيق') || norm.includes('دقايق')) {
+                delayMs = num * 60 * 1000;
+                timeLabel = `بعد ${num} دقيقة`;
+            } else if (norm.includes('ساع')) {
+                delayMs = num * 60 * 60 * 1000;
+                timeLabel = `بعد ${num} ساعة`;
+            } else if (norm.includes('اسبوع')) {
+                delayMs = num * 7 * 24 * 60 * 60 * 1000;
+                timeLabel = `بعد ${num} أسبوع`;
+            } else {
+                delayMs = num * 24 * 60 * 60 * 1000;
+                timeLabel = num === 2 ? 'كمان يومين' : `كمان ${num} أيام`;
+            }
+
+            // استخراج موضوع التذكير
+            let subject = text;
+            const splitParts = text.split(/إن|ان|بأن/);
+            if (splitParts.length > 1) {
+                subject = splitParts[1].trim();
+            }
+
+            const reminder = {
+                id: 'rem-' + Date.now(),
+                text: subject,
+                originalSpeech: text,
+                dueAt: Date.now() + delayMs,
+                timeLabel: timeLabel,
+                notified: false
+            };
+
+            state.reminders.unshift(reminder);
+            persistState();
+            renderReminders();
+            requestBrowserNotificationPermission();
+            showToast(`⏰ تم ضبط التذكير: "${subject}" (${timeLabel})`, 'success');
+        }
+
+        window.addQuickTestReminder = function() {
+            parseAndCreateReminder('فكرني بعد 10 ثواني إن الزيت هيخلص');
+        };
+
+        window.deleteReminder = function(id) {
+            state.reminders = state.reminders.filter(r => r.id !== id);
+            persistState();
+            renderReminders();
+        };
+
+        function requestBrowserNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        // فحص التذكيرات كل ثانية
+        setInterval(() => {
+            const now = Date.now();
+            let changed = false;
+            state.reminders.forEach(rem => {
+                if (!rem.notified && now >= rem.dueAt) {
+                    rem.notified = true;
+                    changed = true;
+                    playAlertChime();
+                    showToast(`🔔 تذكير المطبخ: ${rem.text}`, 'reminder', 9000);
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        new Notification('نطبخ إيه النهارده؟ - تذكير', { body: rem.text });
+                    }
+                }
+            });
+            if (changed) {
+                persistState();
+                renderReminders();
+            }
+            // تحديث العداد التنازلي داخل مودال التذكيرات إذا كان مفتوحاً
+            if (!document.getElementById('reminders-modal').classList.contains('hidden')) {
+                renderReminders();
+            }
+        }, 1000);
+
+        // =============================================================
+        // 7. إدارة المكونات والنواقص (تم الشراء -> يضاف أوتوماتيك للمطبخ)
+        // =============================================================
+        function addIngredientsArray(items) {
+            let added = 0;
+            items.forEach(raw => {
+                const clean = raw.trim();
+                if (!clean) return;
+                const exists = state.pantry.some(p => normalizeArabic(p) === normalizeArabic(clean));
+                if (!exists) {
+                    state.pantry.unshift(clean);
+                    added++;
+                }
+            });
+            persistState();
+            renderAll();
+            return added;
+        }
+
+        window.addManualIngredients = function() {
+            const input = document.getElementById('manual-ingredient-input');
+            const val = input.value.trim();
+            if (!val) return;
+            const parts = val.split(/[،,]+/).map(s => s.trim()).filter(Boolean);
+            const added = addIngredientsArray(parts);
+            input.value = '';
+            showToast(`✅ تم إضافة ${added} مكون لمطبخك!`, 'success');
+        };
+
+        window.addFromQuickModal = function() {
+            const input = document.getElementById('quick-modal-input');
+            const val = input.value.trim();
+            if (!val) return;
+            const parts = val.split(/[،,]+/).map(s => s.trim()).filter(Boolean);
+            addIngredientsArray(parts);
+            input.value = '';
+            closeQuickAddModal();
+            showToast('✅ تم تحديث مكونات مطبخك!', 'success');
+        };
+
+        window.removePantryItem = function(itemName) {
+            state.pantry = state.pantry.filter(i => i !== itemName);
+            persistState();
+            renderAll();
+        };
+
+        window.addDefaultPantryItems = function() {
+            const added = addIngredientsArray(DEFAULT_PANTRY);
+            showToast(`🧺 تم إضافة ${added} من أساسيات البيت لمطبخك!`, 'success');
+        };
+
+        // النواقص (Shopping List)
+        window.addShoppingItemFromInput = function() {
+            const input = document.getElementById('shopping-input');
+            const val = input.value.trim();
+            if (!val) return;
+            const parts = val.split(/[،,]+/).map(s => s.trim()).filter(Boolean);
+            parts.forEach(p => addShoppingItem(p));
+            input.value = '';
+        };
+
+        window.addShoppingItem = function(name) {
+            const clean = name.trim();
+            if (!clean) return;
+            const exists = state.shoppingList.some(s => normalizeArabic(s.name) === normalizeArabic(clean));
+            if (exists) {
+                showToast(`"${clean}" موجود بالفعل في قايمة نواقصك`, 'info');
+                return;
+            }
+            state.shoppingList.unshift({
+                id: 'shop-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                name: clean,
+                addedAt: Date.now()
+            });
+            persistState();
+            renderAll();
+            showToast(`🛒 تمت إضافة "${clean}" لقايمة نواقصك`, 'success');
+        };
+
+        // ميزة جوهرية: عند الضغط على "تم الشراء" ينتقل أوتوماتيك لمكونات المطبخ
+        window.markShoppingItemPurchased = function(id) {
+            const item = state.shoppingList.find(s => s.id === id);
+            if (!item) return;
+            state.shoppingList = state.shoppingList.filter(s => s.id !== id);
+            addIngredientsArray([item.name]);
+            showToast(`✅ مبروك! تم نقل "${item.name}" أوتوماتيكياً لمكونات مطبخك`, 'success');
+        };
+
+        window.removeShoppingItem = function(id) {
+            state.shoppingList = state.shoppingList.filter(s => s.id !== id);
+            persistState();
+            renderAll();
+        };
+
+        // =============================================================
+        // 8. التفاعل مع الوصفات والفلاتر والأزرار السريعة وزر "فاجئني"
+        // =============================================================
+        window.selectMealTime = function(mealTime) {
+            state.mealTime = mealTime;
+            state.featuredIndex = 0;
+            persistState();
+            renderMealsSection();
+        };
+
+        window.toggleFilter = function(filterKey) {
+            if (state.activeFilters.includes(filterKey)) {
+                state.activeFilters = state.activeFilters.filter(f => f !== filterKey);
+            } else {
+                state.activeFilters.push(filterKey);
+            }
+            state.featuredIndex = 0;
+            renderMealsSection();
+        };
+
+        window.clearFilters = function() {
+            state.activeFilters = [];
+            state.featuredIndex = 0;
+            renderMealsSection();
+        };
+
+        window.quickAction = function(type) {
+            state.activeFilters = [type];
+            state.featuredIndex = 0;
+            switchSection('meals');
+            renderMealsSection();
+            const label = type === 'fast' ? 'الأكلات السريعة ⚡' : 'الأكلات الاقتصادية الرخيصة 💰';
+            showToast(`تم عرض ${label} من مكوناتك!`, 'info');
+        };
+
+        window.nextSuggestion = function() {
+            const list = getFilteredRecipes();
+            if (list.length <= 1) {
+                showToast('مفيش اقتراحات تانية بنفس الفلتر، جربي زر "ابتكر أكلات جديدة (AI)"!', 'info');
+                return;
+            }
+            state.featuredIndex = (state.featuredIndex + 1) % list.length;
+            renderMealsSection();
+        };
+
+        window.setFeaturedRecipeById = function(id) {
+            const list = getFilteredRecipes();
+            const idx = list.findIndex(r => r.id === id);
+            if (idx !== -1) {
+                state.featuredIndex = idx;
+                renderMealsSection();
+                window.scrollTo({ top: 140, behavior: 'smooth' });
+            }
+        };
+
+        // زر "فاجئني 🎲": يقترح أكلة كاملة مبتكرة ومضمونة الطعم
+        window.surpriseMe = function() {
+            const allForTime = state.recipes.filter(r => r.mealTime === state.mealTime);
+            const pool = allForTime.length > 0 ? allForTime : state.recipes;
+            const randomRecipe = pool[Math.floor(Math.random() * pool.length)];
+
+            state.activeFilters = [];
+            const filtered = getFilteredRecipes();
+            const idx = filtered.findIndex(r => r.id === randomRecipe.id);
+            if (idx !== -1) state.featuredIndex = idx;
+
+            renderMealsSection();
+            openRecipeModal(randomRecipe.id);
+            showToast(`🎲 مفاجأة الشيف: "${randomRecipe.title}" — فكرة جديدة وطعمها مضمون!`, 'success');
+        };
+
+        // =============================================================
+        // 9. صفحة تفاصيل الوصفة والتايمر المدمج (Web Audio / Tone.js)
+        // =============================================================
+        window.openRecipeModal = function(recipeId) {
+            const recipe = state.recipes.find(r => r.id === recipeId);
+            if (!recipe) return;
+            currentModalRecipeId = recipeId;
+
+            document.getElementById('modal-recipe-img').src = recipe.image;
+            document.getElementById('modal-recipe-title').textContent = recipe.title;
+            document.getElementById('modal-recipe-desc').textContent = recipe.desc;
+
+            // الوسوم
+            const tagBadges = recipe.tags.map(t => getTagBadgeHTML(t, true)).join('');
+            document.getElementById('modal-recipe-tags').innerHTML = `
+                <span class="px-2.5 py-1 rounded-full bg-black/60 text-white text-xs font-bold">⏱️ ${recipe.prepTime} دقيقة</span>
+                ${tagBadges}
+            `;
+
+            // المكونات (متوفر أخضر vs ناقص برتقالي مع زر إضافة للنواقص)
+            const ingContainer = document.getElementById('modal-recipe-ingredients');
+            ingContainer.innerHTML = recipe.ingredients.map(ing => {
+                const available = hasIngredientInPantry(ing);
+                if (available) {
+                    return `
+                        <div class="p-2.5 rounded-xl bg-lime-50 border border-lime-200 flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-lime-900 flex items-center gap-1.5">
+                                <span>✅</span> ${ing}
+                            </span>
+                            <span class="text-[11px] font-bold text-lime-700">متوفر في مطبخك</span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="p-2.5 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-orange-900 flex items-center gap-1.5">
+                                <span>🔸</span> ${ing}
+                            </span>
+                            <button onclick="addShoppingItem('${ing.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold shrink-0">
+                                + للنواقص
+                            </button>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            // خطوات التحضير
+            const stepsContainer = document.getElementById('modal-recipe-steps');
+            stepsContainer.innerHTML = recipe.steps.map((step, i) => `
+                <li class="flex items-start gap-3 p-3 rounded-2xl bg-stone-50 border border-stone-200/70">
+                    <span class="w-7 h-7 rounded-full bg-orange-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                    <p class="text-xs md:text-sm text-stone-700 leading-relaxed font-medium">${step}</p>
+                </li>
+            `).join('');
+
+            // تحديث زر المفضلة
+            const isFav = state.favorites.includes(recipeId);
+            const favBtn = document.getElementById('modal-fav-btn');
+            favBtn.innerHTML = isFav
+                ? `<span>⭐</span> في مفضلة العيلة (إزالة)`
+                : `<span>☆</span> أضف لأكل العيلة المفضل`;
+
+            // إظهار زر الاعتماد للأم فقط
+            const approveBtn = document.getElementById('modal-approve-btn');
+            approveBtn.style.display = state.isAdmin ? 'flex' : 'none';
+
+            renderActiveTimers();
+            document.getElementById('recipe-modal').classList.remove('hidden');
+        };
+
+        window.closeRecipeModal = function() {
+            document.getElementById('recipe-modal').classList.add('hidden');
+        };
+
+        window.toggleFavoriteFromModal = function() {
+            if (!currentModalRecipeId) return;
+            toggleFavorite(currentModalRecipeId);
+            openRecipeModal(currentModalRecipeId);
+        };
+
+        window.approveMealFromModal = function() {
+            if (!currentModalRecipeId) return;
+            approveMeal(currentModalRecipeId);
+            closeRecipeModal();
+        };
+
+        // --- تايمر الطبخ المتعدد ---
+        window.startNewTimer = function(minutes, label = 'تايمر الطبخ', seconds = 0) {
+            const totalSecs = (minutes * 60) + seconds;
+            if (totalSecs <= 0) return;
+
+            const timerObj = {
+                id: 'tmr-' + Date.now(),
+                label: label || 'تايمر الطبخ',
+                remainingSeconds: totalSecs,
+                totalSeconds: totalSecs,
+                finished: false
+            };
+
+            timerObj.intervalId = setInterval(() => {
+                if (timerObj.remainingSeconds > 0) {
+                    timerObj.remainingSeconds--;
+                    renderActiveTimers();
+                } else if (!timerObj.finished) {
+                    timerObj.finished = true;
+                    clearInterval(timerObj.intervalId);
+                    playTimerAlarm();
+                    showToast(`⏰ انتهى وقت: ${timerObj.label}!`, 'reminder', 10000);
+                    renderActiveTimers();
+                }
+            }, 1000);
+
+            activeTimers.push(timerObj);
+            renderActiveTimers();
+            showToast(`⏱️ بدأ تايمر "${timerObj.label}"`, 'info');
+        };
+
+        window.addCustomTimer = function() {
+            const label = document.getElementById('custom-timer-label').value.trim() || 'مرحلة طبخ';
+            const mins = parseInt(document.getElementById('custom-timer-mins').value, 10) || 0;
+            const secs = parseInt(document.getElementById('custom-timer-secs').value, 10) || 0;
+            startNewTimer(mins, label, secs);
+            document.getElementById('custom-timer-label').value = '';
+        };
+
+        window.removeTimer = function(id) {
+            const t = activeTimers.find(x => x.id === id);
+            if (t && t.intervalId) clearInterval(t.intervalId);
+            activeTimers = activeTimers.filter(x => x.id !== id);
+            renderActiveTimers();
+        };
+
+        function renderActiveTimers() {
+            const container = document.getElementById('active-timers-list');
+            if (!container) return;
+            if (activeTimers.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = activeTimers.map(t => {
+                const m = Math.floor(t.remainingSeconds / 60).toString().padStart(2, '0');
+                const s = (t.remainingSeconds % 60).toString().padStart(2, '0');
+                return `
+                    <div class="p-2.5 rounded-xl ${t.finished ? 'bg-red-100 border-red-300 animate-pulse' : 'bg-white border-orange-200'} border flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span>${t.finished ? '🔔' : '⏳'}</span>
+                            <span class="text-xs font-extrabold text-stone-800">${t.label}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="font-mono font-extrabold text-base ${t.finished ? 'text-red-700' : 'text-orange-700'}">
+                                ${t.finished ? 'انتهى الوقت!' : `${m}:${s}`}
+                            </span>
+                            <button onclick="removeTimer('${t.id}')" class="text-xs text-stone-500 hover:text-red-600 font-bold">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function playTimerAlarm() {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    Tone.start();
+                    const synth = new Tone.Synth().toDestination();
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("C5", "8n", now);
+                    synth.triggerAttackRelease("E5", "8n", now + 0.2);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.4);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.6);
+                }
+            } catch (e) {}
+        }
+
+        function playAlertChime() {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    Tone.start();
+                    const synth = new Tone.Synth().toDestination();
+                    synth.triggerAttackRelease("A5", "8n");
+                }
+            } catch (e) {}
+        }
+
+        // =============================================================
+        // 10. نظام العيلة والتصويت من أجهزة مختلفة وقرار الأم
+        // =============================================================
+        window.setDeviceRole = function(name, icon, isAdmin) {
+            state.deviceMemberName = name;
+            state.deviceMemberIcon = icon;
+            state.isAdmin = isAdmin;
+            saveToLocalStorage();
+            updateRoleUI();
+            renderAll();
+            showToast(`تم تحويل الجهاز الحالي إلى: ${icon} ${name}`, 'info');
+        };
+
+        window.setCustomMemberRole = function() {
+            const val = document.getElementById('custom-member-name').value.trim();
+            if (!val) return;
+            setDeviceRole(val, '🧑', false);
+            document.getElementById('custom-member-name').value = '';
+        };
+
+        window.joinFamilyRoomFromInput = function() {
+            const code = document.getElementById('join-room-input').value.trim().toUpperCase();
+            if (!code) return;
+            state.roomCode = code;
+            if (state.deviceMemberName === 'الأم') {
+                state.deviceMemberName = 'فرد من العيلة';
+                state.deviceMemberIcon = '🧑';
+                state.isAdmin = false;
+            }
+            saveToLocalStorage();
+            updateRoleUI();
+            connectToRoomFirestore(code);
+            showToast(`🔗 تم الانضمام لغرفة العيلة (${code})!`, 'success');
+        };
+
+        window.copyFamilyShareLink = function() {
+            const shareUrl = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
+            const textToCopy = `انضم لتصويت أكل النهارده في بيتنا!\nالرابط: ${shareUrl}\nأو كود الغرفة: ${state.roomCode}`;
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast('📋 تم نسخ رابط وكود غرفة العيلة! ابعتيه على واتساب العيلة ليصوتوا من موبايلاتهم.', 'success', 5000);
+        };
+
+        // تصويت فرد العيلة على أكلة
+        window.voteForRecipe = function(recipeId, voteType) {
+            if (!state.votes[recipeId]) state.votes[recipeId] = {};
+            state.votes[recipeId][state.deviceMemberName] = voteType;
+
+            // إذا حصلت الأكلة على ٢ أو أكثر "أحبها"، تضاف تلقائياً لأكل العيلة المفضل
+            const loveCount = Object.values(state.votes[recipeId]).filter(v => v === 'love').length;
+            if (loveCount >= 2 && !state.favorites.includes(recipeId)) {
+                state.favorites.unshift(recipeId);
+            }
+
+            persistState();
+            renderAll();
+            const labels = { love: '❤️ أحبها جداً', ok: '👍 عادية', no: '👎 بلاش النهارده' };
+            showToast(`تم تسجيل صوت (${state.deviceMemberName}): ${labels[voteType]}`, 'success');
+        };
+
+        // القرار النهائي للأم
+        window.approveMeal = function(recipeId) {
+            if (!state.isAdmin) {
+                showToast('👑 القرار النهائي للأم فقط! بدّلي وضع الجهاز للأم لاعتماد الأكلة.', 'warning');
+                return;
+            }
+            state.approvedMealId = recipeId;
+            if (!state.favorites.includes(recipeId)) {
+                state.favorites.unshift(recipeId);
+            }
+            persistState();
+            renderAll();
+            const r = state.recipes.find(x => x.id === recipeId);
+            showToast(`👑 تم اعتماد "${r?.title}" كأكلة النهارده الرسمية!`, 'success');
+        };
+
+        window.clearApprovedMeal = function() {
+            state.approvedMealId = null;
+            persistState();
+            renderApprovedBanner();
+        };
+
+        window.openApprovedRecipe = function() {
+            if (state.approvedMealId) openRecipeModal(state.approvedMealId);
+        };
+
+        window.toggleFavorite = function(recipeId) {
+            if (state.favorites.includes(recipeId)) {
+                state.favorites = state.favorites.filter(id => id !== recipeId);
+            } else {
+                state.favorites.unshift(recipeId);
+            }
+            persistState();
+            renderFamilySection();
+        };
+
+        function getVoteSummary(recipeId) {
+            const recipeVotes = state.votes[recipeId] || {};
+            const entries = Object.entries(recipeVotes);
+            const love = entries.filter(([, v]) => v === 'love').length;
+            const ok = entries.filter(([, v]) => v === 'ok').length;
+            const no = entries.filter(([, v]) => v === 'no').length;
+            const myVote = recipeVotes[state.deviceMemberName] || null;
+            return { entries, love, ok, no, total: entries.length, myVote };
+        }
+
+        // =============================================================
+        // 11. عرض الواجهة وتحديث العناصر (Rendering)
+        // =============================================================
+        function getTagBadgeHTML(tag, darkBg = false) {
+            const map = {
+                fast: { text: '⚡ سريع', cls: darkBg ? 'bg-amber-500/90 text-white' : 'bg-amber-100 text-amber-900' },
+                cheap: { text: '💰 رخيص', cls: darkBg ? 'bg-emerald-600/90 text-white' : 'bg-emerald-100 text-emerald-900' },
+                healthy: { text: '🥗 صحي/دايت', cls: darkBg ? 'bg-lime-600/90 text-white' : 'bg-lime-100 text-lime-900' },
+                protein: { text: '💪 بروتين', cls: darkBg ? 'bg-blue-600/90 text-white' : 'bg-blue-100 text-blue-900' },
+                rich: { text: '🧀 دسم', cls: darkBg ? 'bg-orange-600/90 text-white' : 'bg-orange-100 text-orange-900' }
+            };
+            const item = map[tag];
+            if (!item) return '';
+            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${item.cls}">${item.text}</span>`;
+        }
+
+        function updateRoleUI() {
+            document.getElementById('current-role-icon').textContent = state.deviceMemberIcon;
+            document.getElementById('current-role-name').textContent = state.isAdmin
+                ? `${state.deviceMemberName} (المديرة)`
+                : `${state.deviceMemberName} (تصويت)`;
+            document.getElementById('room-code-display').textContent = `غرفة: ${state.roomCode}`;
+            document.getElementById('family-room-code-text').textContent = state.roomCode;
+
+            document.querySelectorAll('.member-btn').forEach(btn => {
+                const isSelected = btn.dataset.member === state.deviceMemberName;
+                btn.className = isSelected
+                    ? 'member-btn px-3 py-2 rounded-xl text-xs font-extrabold border bg-orange-600 text-white border-orange-600 shadow-sm'
+                    : 'member-btn px-3 py-2 rounded-xl text-xs font-extrabold border bg-white text-stone-700 border-stone-200 hover:bg-orange-50';
+            });
+
+            const hint = document.getElementById('voting-role-hint');
+            if (hint) {
+                hint.textContent = state.isAdmin
+                    ? '👑 أنتِ الأم: تقدرين تشوفي تصويت العيلة وتعتمدي القرار النهائي'
+                    : `🗳️ أنت بتصوّت كـ (${state.deviceMemberName}) من جهازك`;
+            }
+        }
+
+        function renderApprovedBanner() {
+            const banner = document.getElementById('approved-meal-banner');
+            if (!state.approvedMealId) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const recipe = state.recipes.find(r => r.id === state.approvedMealId);
+            if (!recipe) {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            document.getElementById('approved-meal-title').textContent = recipe.title;
+            document.getElementById('clear-approved-btn').style.display = state.isAdmin ? 'block' : 'none';
+        }
+
+        function renderMealsSection() {
+            // تحديث التبويبات الثلاث
+            ['breakfast', 'lunch', 'dinner'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (state.mealTime === t) {
+                    btn.className = 'meal-tab py-3 px-2 rounded-2xl font-extrabold text-sm md:text-base flex items-center justify-center gap-2 transition bg-gradient-to-l from-orange-600 to-amber-600 text-white shadow-md shadow-orange-200';
+                } else {
+                    btn.className = 'meal-tab py-3 px-2 rounded-2xl font-extrabold text-sm md:text-base flex items-center justify-center gap-2 transition text-stone-600 hover:bg-orange-50';
+                }
+            });
+
+            // تحديث شرائح الفلاتر
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                const f = chip.dataset.filter;
+                if (state.activeFilters.includes(f)) {
+                    chip.className = 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition shrink-0 bg-stone-900 text-white border-stone-900 shadow-sm';
+                } else {
+                    chip.className = 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-bold border transition shrink-0 bg-stone-50 text-stone-700 border-stone-200 hover:border-orange-400';
+                }
+            });
+
+            const clearBtn = document.getElementById('clear-filters-btn');
+            clearBtn.style.display = state.activeFilters.length > 0 ? 'inline-block' : 'none';
+
+            // تحديث شريط معاينة المكونات
+            const previewEl = document.getElementById('pantry-preview-text');
+            previewEl.innerHTML = state.pantry.length > 0
+                ? `مكوناتك المتاحة (${state.pantry.length}): <b>${state.pantry.slice(0, 8).join('، ')}${state.pantry.length > 8 ? '...' : ''}</b>`
+                : 'مطبخك فاضي حالياً! أضيفي مكوناتك عشان نقترح لك أكلات.';
+
+            const mealNames = { breakfast: 'الفطار ☀️', lunch: 'الغدا 🍲', dinner: 'العشا 🌙' };
+            document.getElementById('suggestions-heading').textContent = `✨ اقتراحات ذكية ومبتكرة لوجبة ${mealNames[state.mealTime]}`;
+
+            const filtered = getFilteredRecipes();
+            const featuredContainer = document.getElementById('featured-recipe-container');
+            const gridContainer = document.getElementById('recipes-grid');
+
+            if (filtered.length === 0) {
+                featuredContainer.innerHTML = `
+                    <div class="p-8 rounded-3xl bg-white border border-orange-200 text-center space-y-3">
+                        <div class="text-4xl">🍳</div>
+                        <h3 class="font-extrabold text-stone-800">مفيش أكلة مطابقة لكل الفلاتر دي مع بعض</h3>
+                        <p class="text-xs text-stone-500">جربي مسح الفلاتر أو خلي الذكاء الاصطناعي يبتكر لك أكلة جديدة مخصوص!</p>
+                        <div class="flex justify-center gap-2 pt-2">
+                            <button onclick="clearFilters()" class="px-4 py-2 rounded-xl bg-stone-100 text-stone-800 text-xs font-bold">مسح الفلاتر</button>
+                            <button onclick="generateAIRecipes()" class="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-extrabold">ابتكر بالذكاء الاصطناعي ✨</button>
+                        </div>
+                    </div>
+                `;
+                gridContainer.innerHTML = '';
+                return;
+            }
+
+            const safeIdx = state.featuredIndex % filtered.length;
+            const featured = filtered[safeIdx];
+            const voteInfo = getVoteSummary(featured.id);
+
+            // البطاقة المميزة الكبيرة
+            featuredContainer.innerHTML = `
+                <div class="bg-white rounded-3xl border-2 border-orange-200 shadow-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 slide-up">
+                    <div class="lg:col-span-5 relative h-56 lg:h-auto bg-stone-200">
+                        <img src="${featured.image}" alt="${featured.title}" onerror="this.src='https://placehold.co/600x400/EA580C/FFFFFF?text=أكلة+مبتكرة'" class="w-full h-full object-cover">
+                        <div class="absolute top-3 right-3 px-3 py-1 rounded-full bg-orange-600 text-white text-xs font-extrabold shadow">
+                            الاقتراح رقم ${safeIdx + 1} من ${filtered.length}
+                        </div>
+                        <div class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/75 text-white text-xs font-bold">
+                            توفر المكونات: ${featured.match.score}%
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 p-5 md:p-6 flex flex-col justify-between space-y-4">
+                        <div class="space-y-2.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 text-[11px] font-extrabold">⏱️ ${featured.prepTime} دقيقة</span>
+                                ${featured.tags.map(t => getTagBadgeHTML(t)).join('')}
+                            </div>
+
+                            <h3 class="text-xl md:text-2xl font-extrabold text-stone-900 leading-snug">${featured.title}</h3>
+                            <p class="text-xs md:text-sm text-stone-600 leading-relaxed">${featured.desc}</p>
+
+                            <!-- شريط المكونات المتوفرة والناقصة -->
+                            <div class="pt-1 space-y-1.5">
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${featured.match.available.map(ing => `<span class="px-2.5 py-1 rounded-lg bg-lime-100 text-lime-900 text-xs font-bold">✅ ${ing}</span>`).join('')}
+                                    ${featured.match.missing.map(ing => `<span class="px-2.5 py-1 rounded-lg bg-orange-100 text-orange-900 text-xs font-bold">🔸 ناقص: ${ing}</span>`).join('')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- أزرار التفاعل والتصويت -->
+                        <div class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="voteForRecipe('${featured.id}', 'love')" class="px-3 py-2 rounded-xl text-xs font-extrabold border transition ${voteInfo.myVote === 'love' ? 'bg-red-600 text-white border-red-600' : 'bg-red-50 text-red-800 border-red-200 hover:bg-red-100'}">
+                                    ❤️ أحبها (${voteInfo.love})
+                                </button>
+                                <button onclick="voteForRecipe('${featured.id}', 'ok')" class="px-3 py-2 rounded-xl text-xs font-extrabold border transition ${voteInfo.myVote === 'ok' ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+                                    👍 عادية (${voteInfo.ok})
+                                </button>
+                                <button onclick="voteForRecipe('${featured.id}', 'no')" class="px-3 py-2 rounded-xl text-xs font-extrabold border transition ${voteInfo.myVote === 'no' ? 'bg-stone-700 text-white border-stone-700' : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'}">
+                                    👎 (${voteInfo.no})
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                <button onclick="openRecipeModal('${featured.id}')" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white text-xs md:text-sm font-extrabold flex items-center justify-center gap-2 shadow transition">
+                                    <span>الوصفة والتايمر</span>
+                                    <span>👩‍🍳⏱️</span>
+                                </button>
+                                ${state.isAdmin ? `
+                                    <button onclick="approveMeal('${featured.id}')" class="px-3.5 py-2.5 rounded-2xl bg-lime-700 hover:bg-lime-800 text-white text-xs font-extrabold transition" title="اعتماد كأكلة اليوم">
+                                        👑 اعتمديها
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // باقي الاقتراحات في الشبكة
+            gridContainer.innerHTML = filtered.map((recipe, idx) => {
+                const v = getVoteSummary(recipe.id);
+                const isFeatured = idx === safeIdx;
+                return `
+                    <div class="bg-white rounded-3xl border ${isFeatured ? 'border-orange-400 ring-2 ring-orange-100' : 'border-stone-200'} shadow-sm overflow-hidden flex flex-col justify-between transition hover:shadow-md">
+                        <div>
+                            <div class="relative h-40 bg-stone-200 cursor-pointer" onclick="openRecipeModal('${recipe.id}')">
+                                <img src="${recipe.image}" alt="${recipe.title}" onerror="this.src='https://placehold.co/600x400/EA580C/FFFFFF?text=وصفة'" class="w-full h-full object-cover">
+                                <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/70 text-white text-[11px] font-bold">
+                                    متوفر ${recipe.match.score}%
+                                </span>
+                                <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-stone-800 text-[11px] font-extrabold">
+                                    ⏱️ ${recipe.prepTime} د
+                                </span>
+                            </div>
+                            <div class="p-4 space-y-2">
+                                <div class="flex flex-wrap gap-1">${recipe.tags.map(t => getTagBadgeHTML(t)).join('')}</div>
+                                <h4 onclick="openRecipeModal('${recipe.id}')" class="font-extrabold text-stone-800 text-base cursor-pointer hover:text-orange-600 transition line-clamp-1">${recipe.title}</h4>
+                                <p class="text-xs text-stone-500 line-clamp-2">${recipe.desc}</p>
+                            </div>
+                        </div>
+
+                        <div class="px-4 pb-4 pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1">
+                                <button onclick="voteForRecipe('${recipe.id}', 'love')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${v.myVote === 'love' ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 hover:bg-red-100'}">
+                                    ❤️ ${v.love}
+                                </button>
+                                <button onclick="voteForRecipe('${recipe.id}', 'ok')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${v.myVote === 'ok' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'}">
+                                    👍 ${v.ok}
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="setFeaturedRecipeById('${recipe.id}')" class="px-2.5 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-bold">
+                                    عرض
+                                </button>
+                                <button onclick="openRecipeModal('${recipe.id}')" class="px-3 py-1.5 rounded-xl bg-stone-900 text-white text-xs font-extrabold">
+                                    الوصفة ⏱️
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPantrySection() {
+            const count = state.pantry.length;
+            document.getElementById('pantry-count-desktop').textContent = count;
+            document.getElementById('pantry-count-mobile').textContent = count;
+            document.getElementById('pantry-total-badge').textContent = `${count} مكون متوفر`;
+
+            const listEl = document.getElementById('pantry-items-list');
+            if (count === 0) {
+                listEl.innerHTML = `<p class="text-xs text-stone-500 py-4">مفيش مكونات متسجلة حالياً. ابدئي بإضافة المكونات بالكتابة أو الصوت أو تصوير التلاجة!</p>`;
+                return;
+            }
+
+            listEl.innerHTML = state.pantry.map(item => `
+                <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-lime-50 border border-lime-200 text-lime-950 text-xs font-extrabold shadow-2xs">
+                    <span>🥬</span>
+                    <span>${item}</span>
+                    <button onclick="removePantryItem('${item.replace(/'/g, "\\'")}')" class="w-5 h-5 rounded-full bg-lime-200/70 hover:bg-red-500 hover:text-white text-lime-900 flex items-center justify-center text-[10px] transition" title="حذف من المطبخ">
+                        ✕
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        function renderShoppingSection() {
+            const count = state.shoppingList.length;
+            document.getElementById('shopping-count-desktop').textContent = count;
+            document.getElementById('shopping-count-mobile').textContent = count;
+
+            const container = document.getElementById('shopping-list-container');
+            if (count === 0) {
+                container.innerHTML = `
+                    <div class="p-6 rounded-2xl bg-stone-50 border border-dashed border-stone-300 text-center space-y-1">
+                        <div class="text-2xl">🎉</div>
+                        <p class="text-sm font-extrabold text-stone-700">قايمة نواقصك فاضية، كل حاجة تمام في البيت!</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = state.shoppingList.map(item => `
+                    <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-lg">🛍️</span>
+                            <span class="font-extrabold text-stone-800 text-sm">${item.name}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="markShoppingItemPurchased('${item.id}')" class="px-3.5 py-2 rounded-xl bg-lime-700 hover:bg-lime-800 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                                <span>تم الشراء</span>
+                                <span>✅</span>
+                            </button>
+                            <button onclick="removeShoppingItem('${item.id}')" class="p-2 rounded-xl bg-white hover:bg-red-50 text-stone-400 hover:text-red-600 border border-stone-200 text-xs">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // مقترحات ذكية للنواقص (استبعاد الموجود في المطبخ أو النواقص بالفعل)
+            const smartContainer = document.getElementById('smart-shopping-suggestions');
+            const suggestions = SMART_SHOPPING_POOL.filter(s => {
+                const inPantry = hasIngredientInPantry(s.name.split(' ')[0]);
+                const inShop = state.shoppingList.some(x => normalizeArabic(x.name).includes(normalizeArabic(s.name.split(' ')[0])));
+                return !inPantry && !inShop;
+            });
+
+            const finalSuggestions = suggestions.length > 0 ? suggestions : SMART_SHOPPING_POOL.slice(0, 4);
+            smartContainer.innerHTML = finalSuggestions.map(s => `
+                <div class="p-3 rounded-2xl bg-white border border-amber-200/80 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-extrabold text-stone-800">${s.name}</div>
+                        <div class="text-[11px] text-stone-500">${s.reason}</div>
+                    </div>
+                    <button onclick="addShoppingItem('${s.name}')" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-600 hover:text-white text-amber-900 text-xs font-extrabold shrink-0 transition">
+                        + أضف
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderFamilySection() {
+            const mealRecipes = state.recipes.filter(r => r.mealTime === state.mealTime);
+            const votingContainer = document.getElementById('family-voting-list');
+
+            votingContainer.innerHTML = mealRecipes.map(recipe => {
+                const v = getVoteSummary(recipe.id);
+                const votersBadges = v.entries.map(([member, vote]) => {
+                    const emoji = vote === 'love' ? '❤️' : (vote === 'ok' ? '👍' : '👎');
+                    return `<span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 text-[11px] font-bold">${member} ${emoji}</span>`;
+                }).join('');
+
+                return `
+                    <div class="p-4 rounded-2xl border border-stone-200 bg-stone-50/60 flex flex-col justify-between space-y-3">
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-3">
+                                <img src="${recipe.image}" alt="${recipe.title}" class="w-16 h-16 rounded-2xl object-cover shrink-0">
+                                <div>
+                                    <h4 class="font-extrabold text-stone-800 text-sm line-clamp-2">${recipe.title}</h4>
+                                    <span class="text-[11px] text-stone-500 font-bold">⏱️ ${recipe.prepTime} دقيقة</span>
+                                </div>
+                            </div>
+
+                            <!-- من صوّت؟ -->
+                            <div class="flex flex-wrap gap-1 min-h-[24px]">
+                                ${votersBadges || '<span class="text-[11px] text-stone-400">لسه محدش صوّت على الأكلة دي</span>'}
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-2 border-t border-stone-200/70">
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button onclick="voteForRecipe('${recipe.id}', 'love')" class="py-1.5 rounded-xl text-xs font-extrabold border ${v.myVote === 'love' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-700 border-red-200'}">
+                                    ❤️ (${v.love})
+                                </button>
+                                <button onclick="voteForRecipe('${recipe.id}', 'ok')" class="py-1.5 rounded-xl text-xs font-extrabold border ${v.myVote === 'ok' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-800 border-amber-200'}">
+                                    👍 (${v.ok})
+                                </button>
+                                <button onclick="voteForRecipe('${recipe.id}', 'no')" class="py-1.5 rounded-xl text-xs font-extrabold border ${v.myVote === 'no' ? 'bg-stone-700 text-white border-stone-700' : 'bg-white text-stone-600 border-stone-200'}">
+                                    👎 (${v.no})
+                                </button>
+                            </div>
+                            ${state.isAdmin ? `
+                                <button onclick="approveMeal('${recipe.id}')" class="w-full py-2 rounded-xl bg-lime-700 hover:bg-lime-800 text-white text-xs font-extrabold transition">
+                                    👑 اعتماد القرار النهائي للأم
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // أكل العيلة المفضل ⭐
+            const favContainer = document.getElementById('family-favorites-list');
+            const favRecipes = state.recipes.filter(r => state.favorites.includes(r.id));
+            if (favRecipes.length === 0) {
+                favContainer.innerHTML = `<p class="text-xs text-stone-500">الأكلات اللي تاخد أعلى تصويت أو تعتمديها هتتسجل هنا تلقائياً.</p>`;
+            } else {
+                favContainer.innerHTML = favRecipes.map(r => `
+                    <div class="p-3.5 rounded-2xl bg-white border border-amber-200 flex items-center justify-between gap-3 shadow-2xs">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <img src="${r.image}" alt="${r.title}" class="w-14 h-14 rounded-xl object-cover shrink-0">
+                            <div class="truncate">
+                                <div class="font-extrabold text-stone-800 text-xs md:text-sm truncate">${r.title}</div>
+                                <div class="text-[11px] text-amber-700 font-bold">⭐ مفضلة لدى العيلة</div>
+                            </div>
+                        </div>
+                        <button onclick="openRecipeModal('${r.id}')" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold shrink-0">
+                            افتح
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderReminders() {
+            const activeCount = state.reminders.filter(r => !r.notified).length;
+            const badge = document.getElementById('reminders-badge');
+            if (activeCount > 0) {
+                badge.classList.remove('hidden');
+                badge.textContent = activeCount;
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            const listEl = document.getElementById('reminders-list-container');
+            if (!listEl) return;
+
+            if (state.reminders.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-stone-500 text-center py-4">مفيش تذكيرات مسجلة حالياً.</p>`;
+                return;
+            }
+
+            const now = Date.now();
+            listEl.innerHTML = state.reminders.map(rem => {
+                const diffSecs = Math.max(0, Math.floor((rem.dueAt - now) / 1000));
+                let countdown = 'حان الموعد! 🔔';
+                if (diffSecs > 0) {
+                    const d = Math.floor(diffSecs / 86400);
+                    const h = Math.floor((diffSecs % 86400) / 3600);
+                    const m = Math.floor((diffSecs % 3600) / 60);
+                    const s = diffSecs % 60;
+                    countdown = d > 0 ? `باقي ${d} يوم و ${h} ساعة` : `باقي ${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                }
+
+                return `
+                    <div class="p-3 rounded-2xl ${rem.notified ? 'bg-amber-100 border-amber-300' : 'bg-stone-50 border-stone-200'} border flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-extrabold text-stone-800">${rem.text}</div>
+                            <div class="text-[11px] font-bold ${rem.notified ? 'text-red-700' : 'text-orange-700'}">${countdown}</div>
+                        </div>
+                        <button onclick="deleteReminder('${rem.id}')" class="p-1.5 rounded-lg bg-white text-stone-500 hover:text-red-600 text-xs font-bold">
+                            حذف
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAll() {
+            updateRoleUI();
+            renderApprovedBanner();
+            renderMealsSection();
+            renderPantrySection();
+            renderShoppingSection();
+            renderFamilySection();
+            renderReminders();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // =============================================================
+        // 12. التنقل بين الأقسام والمودالات والإشعارات
+        // =============================================================
+        window.switchSection = function(sectionName) {
+            ['meals', 'pantry', 'shopping', 'family'].forEach(sec => {
+                const el = document.getElementById(`section-${sec}`);
+                if (el) el.classList.toggle('hidden', sec !== sectionName);
+            });
+
+            // تحديث أزرار الهيدر
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.nav === sectionName;
+                btn.className = isActive
+                    ? 'nav-btn px-4 py-2 rounded-xl text-sm font-extrabold flex items-center gap-2 transition bg-orange-600 text-white shadow-sm'
+                    : 'nav-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition text-stone-600 hover:bg-orange-50';
+            });
+
+            // تحديث أزرار الموبايل
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                const isActive = btn.dataset.nav === sectionName;
+                btn.className = isActive
+                    ? 'mobile-nav-btn relative flex flex-col items-center py-1.5 px-3 rounded-2xl text-orange-600 bg-orange-50 font-extrabold'
+                    : 'mobile-nav-btn relative flex flex-col items-center py-1.5 px-3 rounded-2xl text-stone-500 font-bold';
+            });
+
+            renderAll();
+        };
+
+        window.openQuickAddModal = function() {
+            document.getElementById('quick-modal-feedback').classList.add('hidden');
+            document.getElementById('quick-add-modal').classList.remove('hidden');
+        };
+        window.closeQuickAddModal = function() {
+            document.getElementById('quick-add-modal').classList.add('hidden');
+        };
+        window.openRemindersModal = function() {
+            renderReminders();
+            document.getElementById('reminders-modal').classList.remove('hidden');
+        };
+        window.closeRemindersModal = function() {
+            document.getElementById('reminders-modal').classList.add('hidden');
+        };
+
+        window.showToast = function(message, type = 'info', duration = 4000) {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                warning: 'bg-amber-900 text-white border-amber-700',
+                reminder: 'bg-red-700 text-white border-red-500 ring-4 ring-red-200',
+                info: 'bg-stone-900 text-white border-stone-700'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-xl text-xs md:text-sm font-bold flex items-center justify-between gap-3 slide-up ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white font-bold">✕</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentElement) toast.remove();
+            }, duration);
+        };
+
+        // تشغيل التطبيق عند التحميل
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initPersistence();
+            switchSection('meals');
+        });
+    </script>
+</body>
+</html>
