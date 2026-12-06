@@ -1,0 +1,12 @@
+{
+  "name": "meal-app",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_classes": ["Room"] }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "meal-app-db", "database_id": "1c678b1b-a9f6-4ea4-ba19-c121a967f3c5" }
+  ]
+}
