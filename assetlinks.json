@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.alireda.mealapp",
+        "sha256_cert_fingerprints": ["D1:F1:A8:98:96:77:C2:CA:96:AC:D4:78:82:89:9D:FE:59:50:BA:DB:79:86:21:23:C9:7C:03:0B:89:8E:D0:99"]
+      }
+    }]

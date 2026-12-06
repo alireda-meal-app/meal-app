@@ -8,7 +8,7 @@ const PWA_ICONS = {"/icons/icon-192.png": "iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAA
 // Digital Asset Links for the Android Trusted Web Activity. After Google Play signs
 // the app, add Play Console > App integrity > App signing key certificate SHA-256
 // to sha256_cert_fingerprints (keep the upload-key fingerprint in the list too).
-const PWA_ASSETLINKS = "{\n  \"statement\": [\n    {\n      \"relation\": [\n        \"delegate_permission/common.handle_all_urls\"\n      ],\n      \"target\": {\n        \"namespace\": \"android_app\",\n        \"package_name\": \"com.alireda.mealapp\",\n        \"sha256_cert_fingerprints\": []\n      }\n    }\n  ]\n}";
+const PWA_ASSETLINKS = "[\n  {\n    \"relation\": [\n      \"delegate_permission/common.handle_all_urls\"\n    ],\n    \"target\": {\n      \"namespace\": \"android_app\",\n      \"package_name\": \"com.alireda.mealapp\",\n      \"sha256_cert_fingerprints\": [\n        \"D1:F1:A8:98:96:77:C2:CA:96:AC:D4:78:82:89:9D:FE:59:50:BA:DB:79:86:21:23:C9:7C:03:0B:89:8E:D0:99\"\n      ]\n    }\n  }\n]";
 
 export class Room {
   constructor(state) { this.state = state; }
